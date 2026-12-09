@@ -1,0 +1,184 @@
+import {
+  IonBadge,
+  IonButton,
+  IonButtons,
+  IonContent,
+  IonHeader,
+  IonIcon,
+  IonProgressBar,
+  IonAlert,
+  IonPage,
+  IonTitle,
+  IonToolbar,
+  useIonRouter
+} from '@ionic/react';
+import { closeOutline, flameOutline } from 'ionicons/icons';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Redirect } from 'react-router-dom';
+import AnswerButton from '../components/AnswerButton';
+import Timer from '../components/Timer';
+import { useQuiz } from '../context/QuizContext';
+import './Quiz.css';
+
+const REVEAL_MS = 1100;
+
+const Quiz: React.FC = () => {
+  const router = useIonRouter();
+  const {
+    questions,
+    currentIndex,
+    score,
+    streak,
+    config,
+    offline,
+    answer,
+    finishQuiz,
+    resetGame
+  } = useQuiz();
+
+  const [selected, setSelected] = useState<string | null>(null);
+  const [locked, setLocked] = useState(false);
+  const [showQuit, setShowQuit] = useState(false);
+  const questionStart = useRef<number>(Date.now());
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const total = questions.length;
+  const question = questions[currentIndex];
+  const finished = total > 0 && currentIndex >= total;
+
+  // Reset per-question UI state when the question changes.
+  useEffect(() => {
+    setSelected(null);
+    setLocked(false);
+    questionStart.current = Date.now();
+  }, [currentIndex]);
+
+  // When all questions are done, persist the result and go to results.
+  useEffect(() => {
+    if (!finished) return;
+    void (async () => {
+      await finishQuiz();
+      router.push('/results', 'forward', 'replace');
+    })();
+  }, [finished, finishQuiz, router]);
+
+  useEffect(() => () => clearTimeout(advanceTimer.current), []);
+
+  const commitAnswer = (choice: string | null) => {
+    if (locked) return;
+    setLocked(true);
+    setSelected(choice);
+    const timeMs = Date.now() - questionStart.current;
+    // Pause on the reveal, then advance.
+    advanceTimer.current = setTimeout(() => {
+      answer(choice, timeMs);
+    }, REVEAL_MS);
+  };
+
+  const quit = () => {
+    clearTimeout(advanceTimer.current);
+    resetGame();
+    router.push('/home', 'back', 'replace');
+  };
+
+  const answerState = useMemo(
+    () =>
+      (opt: string): 'idle' | 'correct' | 'wrong' | 'muted' => {
+        if (!locked || !question) return 'idle';
+        if (opt === question.correctAnswer) return 'correct';
+        if (opt === selected) return 'wrong';
+        return 'muted';
+      },
+    [locked, question, selected]
+  );
+
+  if (total === 0 && !finished) return <Redirect to="/home" />;
+  if (finished || !question) {
+    // Results effect handles navigation; render nothing meanwhile.
+    return (
+      <IonPage>
+        <IonContent className="ion-padding">
+          <IonProgressBar type="indeterminate" />
+        </IonContent>
+      </IonPage>
+    );
+  }
+
+  const progress = currentIndex / total;
+
+  return (
+    <IonPage>
+      <IonHeader>
+        <IonToolbar>
+          <IonButtons slot="start">
+            <IonButton onClick={() => setShowQuit(true)} aria-label="Quit quiz">
+              <IonIcon slot="icon-only" icon={closeOutline} />
+            </IonButton>
+          </IonButtons>
+          <IonTitle>
+            {currentIndex + 1} / {total}
+          </IonTitle>
+          <IonButtons slot="end">
+            {streak > 1 && (
+              <IonBadge color="warning" className="qr-streak">
+                <IonIcon icon={flameOutline} /> {streak}
+              </IonBadge>
+            )}
+            <IonBadge color="primary" className="qr-score">
+              {score.toLocaleString()}
+            </IonBadge>
+          </IonButtons>
+        </IonToolbar>
+        <IonProgressBar value={progress} />
+      </IonHeader>
+
+      <IonContent className="qr-quiz">
+        {offline && (
+          <div className="qr-offline-banner">Offline mode — using local questions</div>
+        )}
+
+        {config && config.timePerQuestion > 0 && (
+          <Timer
+            seconds={config.timePerQuestion}
+            resetKey={currentIndex}
+            paused={locked}
+            onExpire={() => commitAnswer(null)}
+          />
+        )}
+
+        <div className="qr-question-card">
+          <span className="qr-question-meta">
+            {question.category} · {question.difficulty}
+          </span>
+          <h2 className="qr-question-text">{question.question}</h2>
+        </div>
+
+        <div className="qr-answers">
+          {question.answers.map((opt, i) => (
+            <AnswerButton
+              key={opt + i}
+              label={opt}
+              index={i}
+              disabled={locked}
+              state={answerState(opt)}
+              onSelect={() => commitAnswer(opt)}
+            />
+          ))}
+        </div>
+      </IonContent>
+
+      <IonAlert
+        isOpen={showQuit}
+        onDidDismiss={() => setShowQuit(false)}
+        header="Quit quiz?"
+        message="Your progress for this quiz will be lost."
+        buttons={[
+          { text: 'Keep playing', role: 'cancel' },
+          { text: 'Quit', role: 'destructive', handler: quit }
+        ]}
+      />
+    </IonPage>
+  );
+};
+
+export default Quiz;

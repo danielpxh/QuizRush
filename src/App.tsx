@@ -3,6 +3,7 @@ import {
   IonApp,
   IonIcon,
   IonLabel,
+  IonProgressBar,
   IonRouterOutlet,
   IonTabBar,
   IonTabButton,
@@ -10,10 +11,16 @@ import {
   setupIonicReact
 } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
-import { ellipse, square, triangle } from 'ionicons/icons';
-import Tab1 from './pages/Tab1';
-import Tab2 from './pages/Tab2';
-import Tab3 from './pages/Tab3';
+import { homeOutline, settingsOutline, timeOutline } from 'ionicons/icons';
+import { lazy, Suspense } from 'react';
+import { QuizProvider } from './context/QuizContext';
+
+/* Pages are code-split so each route loads its own chunk on demand. */
+const Home = lazy(() => import('./pages/Home'));
+const History = lazy(() => import('./pages/History'));
+const Settings = lazy(() => import('./pages/Settings'));
+const Quiz = lazy(() => import('./pages/Quiz'));
+const Results = lazy(() => import('./pages/Results'));
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/react/css/core.css';
@@ -34,53 +41,82 @@ import '@ionic/react/css/display.css';
 /**
  * Ionic Dark Mode
  * -----------------------------------------------------
- * For more info, please see:
- * https://ionicframework.com/docs/theming/dark-mode
+ * The class-based palette lets the app's Settings control light/dark/system
+ * by toggling the `ion-palette-dark` class on <html>.
  */
-
-/* import '@ionic/react/css/palettes/dark.always.css'; */
-/* import '@ionic/react/css/palettes/dark.class.css'; */
-import '@ionic/react/css/palettes/dark.system.css';
+import '@ionic/react/css/palettes/dark.class.css';
 
 /* Theme variables */
 import './theme/variables.css';
 
 setupIonicReact();
 
+/** The three tabbed sections of the app. */
+const Tabs: React.FC = () => (
+  <IonTabs>
+    <IonRouterOutlet>
+      <Route exact path="/home">
+        <Home />
+      </Route>
+      <Route exact path="/history">
+        <History />
+      </Route>
+      <Route exact path="/settings">
+        <Settings />
+      </Route>
+      <Route exact path="/tabs">
+        <Redirect to="/home" />
+      </Route>
+    </IonRouterOutlet>
+    <IonTabBar slot="bottom">
+      <IonTabButton tab="home" href="/home">
+        <IonIcon aria-hidden="true" icon={homeOutline} />
+        <IonLabel>Home</IonLabel>
+      </IonTabButton>
+      <IonTabButton tab="history" href="/history">
+        <IonIcon aria-hidden="true" icon={timeOutline} />
+        <IonLabel>History</IonLabel>
+      </IonTabButton>
+      <IonTabButton tab="settings" href="/settings">
+        <IonIcon aria-hidden="true" icon={settingsOutline} />
+        <IonLabel>Settings</IonLabel>
+      </IonTabButton>
+    </IonTabBar>
+  </IonTabs>
+);
+
+const RouteFallback: React.FC = () => <IonProgressBar type="indeterminate" />;
+
 const App: React.FC = () => (
   <IonApp>
-    <IonReactRouter>
-      <IonTabs>
+    <QuizProvider>
+      <IonReactRouter>
+       <Suspense fallback={<RouteFallback />}>
         <IonRouterOutlet>
-          <Route exact path="/tab1">
-            <Tab1 />
+          {/* Full-screen gameplay routes (no tab bar) */}
+          <Route exact path="/quiz">
+            <Quiz />
           </Route>
-          <Route exact path="/tab2">
-            <Tab2 />
+          <Route exact path="/results">
+            <Results />
           </Route>
-          <Route path="/tab3">
-            <Tab3 />
+          {/* Tabbed app shell */}
+          <Route path="/home">
+            <Tabs />
+          </Route>
+          <Route path="/history">
+            <Tabs />
+          </Route>
+          <Route path="/settings">
+            <Tabs />
           </Route>
           <Route exact path="/">
-            <Redirect to="/tab1" />
+            <Redirect to="/home" />
           </Route>
         </IonRouterOutlet>
-        <IonTabBar slot="bottom">
-          <IonTabButton tab="tab1" href="/tab1">
-            <IonIcon aria-hidden="true" icon={triangle} />
-            <IonLabel>Tab 1</IonLabel>
-          </IonTabButton>
-          <IonTabButton tab="tab2" href="/tab2">
-            <IonIcon aria-hidden="true" icon={ellipse} />
-            <IonLabel>Tab 2</IonLabel>
-          </IonTabButton>
-          <IonTabButton tab="tab3" href="/tab3">
-            <IonIcon aria-hidden="true" icon={square} />
-            <IonLabel>Tab 3</IonLabel>
-          </IonTabButton>
-        </IonTabBar>
-      </IonTabs>
-    </IonReactRouter>
+       </Suspense>
+      </IonReactRouter>
+    </QuizProvider>
   </IonApp>
 );
 

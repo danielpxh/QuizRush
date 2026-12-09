@@ -1,2 +1,20 @@
-/* For information on how to create your own theme, please see:
-http://ionicframework.com/docs/theming/ */
+/* QuizRush theme
+   For information on how to create your own theme, see:
+   http://ionicframework.com/docs/theming/ */
+
+:root {
+  /* Brand primary: an energetic indigo/violet */
+  --ion-color-primary: #5b5bf0;
+  --ion-color-primary-rgb: 91, 91, 240;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #5050d3;
+  --ion-color-primary-tint: #6b6bf2;
+
+  --ion-color-secondary: #16c2a3;
+  --ion-color-secondary-rgb: 22, 194, 163;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #13ab8f;
+  --ion-color-secondary-tint: #2dc8ac;
+}
