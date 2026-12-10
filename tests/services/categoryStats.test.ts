@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { categoryStats } from './categoryStats';
-import type { QuizConfig, QuizResult } from '../types/quiz';
+import { categoryStats } from '../../src/services/categoryStats';
+import type { QuizConfig, QuizResult } from '../../src/types/quiz';
 
 function makeResult(
   categoryName: string,

@@ -3,12 +3,12 @@ import {
   clearQuestionCache,
   fetchQuestions,
   categoryName
-} from './triviaApi';
-import type { QuizConfig } from '../types/quiz';
+} from '../../src/services/triviaApi';
+import type { QuizConfig } from '../../src/types/quiz';
 
 // Keep storage (session token) out of these tests — Preferences has no backend
 // in jsdom and our storage wrappers already swallow errors, returning null.
-vi.mock('./storage', () => ({
+vi.mock('../../src/services/storage', () => ({
   loadSessionToken: vi.fn(async () => null),
   saveSessionToken: vi.fn(async () => undefined),
   clearSessionToken: vi.fn(async () => undefined)

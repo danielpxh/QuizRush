@@ -14,5 +14,9 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: './src/setupTests.ts',
+    // Only the client test suite lives in tests/. The NestJS backend has its
+    // own Vitest config under server/ and must not be swept in here.
+    include: ['tests/**/*.{test,spec}.{ts,tsx}'],
+    exclude: ['server/**', 'node_modules/**', 'dist/**'],
   }
 })

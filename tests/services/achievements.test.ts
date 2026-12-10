@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildContext, evaluateAchievements } from './achievements';
-import type { QuizConfig, QuizResult } from '../types/quiz';
+import { buildContext, evaluateAchievements } from '../../src/services/achievements';
+import type { QuizConfig, QuizResult } from '../../src/types/quiz';
 
 function makeResult(partial: Partial<QuizResult> = {}): QuizResult {
   const config: QuizConfig = {

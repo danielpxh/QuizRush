@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { accuracy, pointsForAnswer, summarize } from './scoring';
-import type { AnswerRecord, Difficulty, Question } from '../types/quiz';
+import { accuracy, pointsForAnswer, summarize } from '../../src/services/scoring';
+import type { AnswerRecord, Difficulty, Question } from '../../src/types/quiz';
 
 function makeRecord(correct: boolean, timeMs = 1000): AnswerRecord {
   const q: Question = {

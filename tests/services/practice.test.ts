@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { collectMissedRecords } from './practice';
-import type { AnswerRecord, QuizConfig, QuizResult, Question } from '../types/quiz';
+import { collectMissedRecords } from '../../src/services/practice';
+import type {
+  AnswerRecord,
+  QuizConfig,
+  QuizResult,
+  Question
+} from '../../src/types/quiz';
 
 function makeQuestion(text: string): Question {
   return {

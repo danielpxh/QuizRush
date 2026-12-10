@@ -1,0 +1,36 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import type { AppConfig } from '../config/configuration.js';
+import { Score } from '../scores/score.entity.js';
+import { User } from '../users/user.entity.js';
+
+@Module({
+  imports: [
+    TypeOrmModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<AppConfig, true>) => {
+        const db = config.get('database', { infer: true });
+        const common = {
+          type: 'postgres' as const,
+          entities: [User, Score],
+          synchronize: db.synchronize,
+          autoLoadEntities: true,
+        };
+        // Prefer a single DATABASE_URL (e.g. on Railway/Render) when present.
+        return db.url
+          ? { ...common, url: db.url }
+          : {
+              ...common,
+              host: db.host,
+              port: db.port,
+              username: db.username,
+              password: db.password,
+              database: db.name,
+            };
+      },
+    }),
+  ],
+})
+export class DatabaseModule {}

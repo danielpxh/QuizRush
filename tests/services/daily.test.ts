@@ -4,7 +4,7 @@ import {
   dailyConfig,
   previousDayKey,
   todayKey
-} from './daily';
+} from '../../src/services/daily';
 
 describe('todayKey / previousDayKey', () => {
   it('formats a date as YYYY-MM-DD', () => {

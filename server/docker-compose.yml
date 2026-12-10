@@ -1,0 +1,18 @@
+# Local Postgres for QuizRush development.
+# Usage: docker compose up -d
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: quizrush-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: quizrush
+    ports:
+      - '5432:5432'
+    volumes:
+      - quizrush-db-data:/var/lib/postgresql/data
+
+volumes:
+  quizrush-db-data:

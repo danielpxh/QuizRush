@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildShareText } from './share';
-import type { QuizConfig, QuizResult } from '../types/quiz';
+import { buildShareText } from '../../src/services/share';
+import type { QuizConfig, QuizResult } from '../../src/types/quiz';
 
 function makeResult(partial: Partial<QuizResult> = {}): QuizResult {
   const config: QuizConfig = {
