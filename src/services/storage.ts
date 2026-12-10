@@ -11,6 +11,7 @@ const KEY_HISTORY = 'quizrush.history';
 const KEY_SETTINGS = 'quizrush.settings';
 const KEY_TOKEN = 'quizrush.sessionToken';
 const KEY_DAILY = 'quizrush.daily';
+const KEY_AUTH = 'quizrush.auth';
 const MAX_HISTORY = 50;
 
 /** Safe wrappers so a missing storage backend (e.g. in tests) never throws. */
@@ -99,4 +100,27 @@ export async function saveSessionToken(token: string): Promise<void> {
 
 export async function clearSessionToken(): Promise<void> {
   await remove(KEY_TOKEN);
+}
+
+export interface StoredAuth {
+  accessToken: string;
+  user: { id: string; email: string; displayName: string };
+}
+
+export async function loadAuth(): Promise<StoredAuth | null> {
+  const value = await get(KEY_AUTH);
+  if (!value) return null;
+  try {
+    return JSON.parse(value) as StoredAuth;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveAuth(auth: StoredAuth): Promise<void> {
+  await set(KEY_AUTH, JSON.stringify(auth));
+}
+
+export async function clearAuth(): Promise<void> {
+  await remove(KEY_AUTH);
 }

@@ -24,6 +24,7 @@ import AnswerButton from '../components/AnswerButton';
 import Timer from '../components/Timer';
 import { useQuiz } from '../context/QuizContext';
 import { useAppActive } from '../hooks/useAppActive';
+import { useAuth } from '../context/AuthContext';
 import './Quiz.css';
 
 const REVEAL_MS = 1100;
@@ -41,6 +42,7 @@ const Quiz: React.FC = () => {
     finishQuiz,
     resetGame
   } = useQuiz();
+  const { syncResult } = useAuth();
 
   const [selected, setSelected] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
@@ -80,14 +82,16 @@ const Quiz: React.FC = () => {
     }
   }, [paused]);
 
-  // When all questions are done, persist the result and go to results.
+  // When all questions are done, persist the result, sync it to the backend
+  // (best-effort if signed in), and go to results.
   useEffect(() => {
     if (!finished) return;
     void (async () => {
-      await finishQuiz();
+      const result = await finishQuiz();
+      if (result) await syncResult(result);
       router.push('/results', 'forward', 'replace');
     })();
-  }, [finished, finishQuiz, router]);
+  }, [finished, finishQuiz, syncResult, router]);
 
   useEffect(() => () => clearTimeout(advanceTimer.current), []);
 

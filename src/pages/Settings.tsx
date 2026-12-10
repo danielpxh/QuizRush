@@ -15,16 +15,20 @@ import {
   IonToolbar
 } from '@ionic/react';
 import {
+  chevronForwardOutline,
   colorPaletteOutline,
   informationCircleOutline,
+  personCircleOutline,
   pulseOutline,
   volumeHighOutline
 } from 'ionicons/icons';
 import { useQuiz } from '../context/QuizContext';
+import { useAuth } from '../context/AuthContext';
 import type { Settings as SettingsType } from '../types/quiz';
 
 const Settings: React.FC = () => {
   const { settings, updateSettings } = useQuiz();
+  const { backendEnabled, user } = useAuth();
 
   return (
     <IonPage>
@@ -39,6 +43,24 @@ const Settings: React.FC = () => {
             <IonTitle size="large">Settings</IonTitle>
           </IonToolbar>
         </IonHeader>
+
+        {backendEnabled && (
+          <IonList inset>
+            <IonListHeader>
+              <IonLabel>Account</IonLabel>
+            </IonListHeader>
+            <IonItem button routerLink="/account" detail={false}>
+              <IonIcon slot="start" icon={personCircleOutline} />
+              <IonLabel>
+                <h2>{user ? user.displayName : 'Sign in'}</h2>
+                <IonNote>
+                  {user ? user.email : 'Sync scores and join the leaderboard'}
+                </IonNote>
+              </IonLabel>
+              <IonIcon slot="end" icon={chevronForwardOutline} color="medium" />
+            </IonItem>
+          </IonList>
+        )}
 
         <IonList inset>
           <IonListHeader>
@@ -90,7 +112,7 @@ const Settings: React.FC = () => {
             <IonIcon slot="start" icon={informationCircleOutline} />
             <IonLabel>
               <h2>QuizRush</h2>
-              <IonNote>Version 1.0.0 · Questions by Open Trivia DB</IonNote>
+              <IonNote>Version 1.2.0 · Questions by Open Trivia DB</IonNote>
             </IonLabel>
           </IonItem>
         </IonList>

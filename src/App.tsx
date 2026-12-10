@@ -11,9 +11,15 @@ import {
   setupIonicReact
 } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
-import { homeOutline, settingsOutline, timeOutline } from 'ionicons/icons';
+import {
+  homeOutline,
+  podiumOutline,
+  settingsOutline,
+  timeOutline
+} from 'ionicons/icons';
 import { lazy, Suspense } from 'react';
 import { QuizProvider } from './context/QuizContext';
+import { AuthProvider } from './context/AuthContext';
 
 /* Pages are code-split so each route loads its own chunk on demand. */
 const Home = lazy(() => import('./pages/Home'));
@@ -21,6 +27,8 @@ const History = lazy(() => import('./pages/History'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Quiz = lazy(() => import('./pages/Quiz'));
 const Results = lazy(() => import('./pages/Results'));
+const Leaderboard = lazy(() => import('./pages/Leaderboard'));
+const Account = lazy(() => import('./pages/Account'));
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/react/css/core.css';
@@ -61,6 +69,9 @@ const Tabs: React.FC = () => (
       <Route exact path="/history">
         <History />
       </Route>
+      <Route exact path="/leaderboard">
+        <Leaderboard />
+      </Route>
       <Route exact path="/settings">
         <Settings />
       </Route>
@@ -72,6 +83,10 @@ const Tabs: React.FC = () => (
       <IonTabButton tab="home" href="/home">
         <IonIcon aria-hidden="true" icon={homeOutline} />
         <IonLabel>Home</IonLabel>
+      </IonTabButton>
+      <IonTabButton tab="leaderboard" href="/leaderboard">
+        <IonIcon aria-hidden="true" icon={podiumOutline} />
+        <IonLabel>Ranks</IonLabel>
       </IonTabButton>
       <IonTabButton tab="history" href="/history">
         <IonIcon aria-hidden="true" icon={timeOutline} />
@@ -89,34 +104,42 @@ const RouteFallback: React.FC = () => <IonProgressBar type="indeterminate" />;
 
 const App: React.FC = () => (
   <IonApp>
-    <QuizProvider>
-      <IonReactRouter>
-       <Suspense fallback={<RouteFallback />}>
-        <IonRouterOutlet>
-          {/* Full-screen gameplay routes (no tab bar) */}
-          <Route exact path="/quiz">
-            <Quiz />
-          </Route>
-          <Route exact path="/results">
-            <Results />
-          </Route>
-          {/* Tabbed app shell */}
-          <Route path="/home">
-            <Tabs />
-          </Route>
-          <Route path="/history">
-            <Tabs />
-          </Route>
-          <Route path="/settings">
-            <Tabs />
-          </Route>
-          <Route exact path="/">
-            <Redirect to="/home" />
-          </Route>
-        </IonRouterOutlet>
-       </Suspense>
-      </IonReactRouter>
-    </QuizProvider>
+    <AuthProvider>
+      <QuizProvider>
+        <IonReactRouter>
+          <Suspense fallback={<RouteFallback />}>
+            <IonRouterOutlet>
+              {/* Full-screen routes (no tab bar) */}
+              <Route exact path="/quiz">
+                <Quiz />
+              </Route>
+              <Route exact path="/results">
+                <Results />
+              </Route>
+              <Route exact path="/account">
+                <Account />
+              </Route>
+              {/* Tabbed app shell */}
+              <Route path="/home">
+                <Tabs />
+              </Route>
+              <Route path="/leaderboard">
+                <Tabs />
+              </Route>
+              <Route path="/history">
+                <Tabs />
+              </Route>
+              <Route path="/settings">
+                <Tabs />
+              </Route>
+              <Route exact path="/">
+                <Redirect to="/home" />
+              </Route>
+            </IonRouterOutlet>
+          </Suspense>
+        </IonReactRouter>
+      </QuizProvider>
+    </AuthProvider>
   </IonApp>
 );
 
