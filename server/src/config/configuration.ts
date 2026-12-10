@@ -11,6 +11,7 @@ export interface AppConfig {
     password: string;
     name: string;
     synchronize: boolean;
+    ssl: boolean;
   };
 }
 
@@ -27,5 +28,11 @@ export default (): AppConfig => ({
     name: process.env.DB_NAME ?? 'quizrush',
     // Auto-sync schema in dev only; use migrations in production.
     synchronize: (process.env.DB_SYNCHRONIZE ?? 'true') === 'true',
+    // Cloud Postgres (Neon, Render, etc.) requires SSL. Default on when a
+    // DATABASE_URL is provided; override explicitly with DB_SSL.
+    ssl:
+      process.env.DB_SSL !== undefined
+        ? process.env.DB_SSL === 'true'
+        : Boolean(process.env.DATABASE_URL),
   },
 });

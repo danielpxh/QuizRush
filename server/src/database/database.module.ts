@@ -17,8 +17,11 @@ import { User } from '../users/user.entity.js';
           entities: [User, Score],
           synchronize: db.synchronize,
           autoLoadEntities: true,
+          // Cloud providers present certs that aren't in the default CA list;
+          // rejectUnauthorized:false is the standard client setting for them.
+          ...(db.ssl ? { ssl: { rejectUnauthorized: false } } : {}),
         };
-        // Prefer a single DATABASE_URL (e.g. on Railway/Render) when present.
+        // Prefer a single DATABASE_URL (e.g. Neon/Railway/Render) when present.
         return db.url
           ? { ...common, url: db.url }
           : {

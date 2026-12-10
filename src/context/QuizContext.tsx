@@ -9,6 +9,7 @@ import React, {
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import type {
   AnswerRecord,
+  CustomPack,
   DailyState,
   Question,
   QuizConfig,
@@ -21,11 +22,14 @@ import {
   clearHistory as clearHistoryStore,
   loadDaily,
   loadHistory,
+  loadPacks,
   loadSettings,
   saveDaily,
+  savePacks,
   saveResult,
   saveSettings
 } from '../services/storage';
+import { packToQuestions } from '../services/customPacks';
 import { pointsForAnswer, summarize } from '../services/scoring';
 import { advanceDaily, dailyConfig, todayKey } from '../services/daily';
 import { playSound } from '../services/sound';
@@ -47,9 +51,11 @@ interface QuizContextValue {
   settings: Settings;
   daily: DailyState;
   dailyDoneToday: boolean;
+  packs: CustomPack[];
   // actions
   startQuiz: (config: QuizConfig) => Promise<boolean>;
   startDaily: () => Promise<boolean>;
+  startCustom: (pack: CustomPack, timePerQuestion: number) => boolean;
   answer: (selected: string | null, timeMs: number) => void;
   finishQuiz: () => Promise<QuizResult | null>;
   resetGame: () => void;
@@ -57,6 +63,8 @@ interface QuizContextValue {
   refreshHistory: () => Promise<void>;
   updateSettings: (patch: Partial<Settings>) => void;
   startPractice: (records: AnswerRecord[]) => boolean;
+  savePack: (pack: CustomPack) => Promise<void>;
+  removePack: (id: string) => Promise<void>;
 }
 
 const QuizContext = createContext<QuizContextValue | undefined>(undefined);
@@ -74,18 +82,21 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [history, setHistory] = useState<QuizResult[]>([]);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [daily, setDaily] = useState<DailyState>(DEFAULT_DAILY);
+  const [packs, setPacks] = useState<CustomPack[]>([]);
 
   // Load persisted data + apply theme on mount.
   useEffect(() => {
     void (async () => {
-      const [h, s, d] = await Promise.all([
+      const [h, s, d, p] = await Promise.all([
         loadHistory(),
         loadSettings(),
-        loadDaily()
+        loadDaily(),
+        loadPacks()
       ]);
       setHistory(h);
       setSettings(s);
       setDaily(d);
+      setPacks(p);
     })();
   }, []);
 
@@ -161,9 +172,9 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
       totalTimeMs,
       bestStreak
     };
-    // Practice sessions are not saved to history or stats.
-    const isPractice = config.mode === 'practice';
-    if (!isPractice) {
+    // Practice and custom-pack sessions are not saved to history or stats.
+    const skipSave = config.mode === 'practice' || config.mode === 'custom';
+    if (!skipSave) {
       const next = await saveResult(result);
       setHistory(next);
     }
@@ -231,6 +242,47 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return true;
   }, []);
 
+  /** Start a game from a user-authored custom pack. Returns false if empty. */
+  const startCustom = useCallback((pack: CustomPack, timePerQuestion: number) => {
+    const qs = packToQuestions(pack);
+    if (qs.length === 0) return false;
+    const cfg: QuizConfig = {
+      amount: qs.length,
+      categoryId: -1,
+      categoryName: pack.name,
+      difficulty: 'any',
+      type: 'any',
+      timePerQuestion,
+      mode: 'custom'
+    };
+    setConfig(cfg);
+    setQuestions(qs);
+    setOffline(false);
+    setCurrentIndex(0);
+    setRecords([]);
+    setScore(0);
+    setStreak(0);
+    setLastResult(null);
+    return true;
+  }, []);
+
+  const savePack = useCallback(async (pack: CustomPack) => {
+    setPacks((prev) => {
+      const idx = prev.findIndex((p) => p.id === pack.id);
+      const next = idx === -1 ? [pack, ...prev] : prev.map((p) => (p.id === pack.id ? pack : p));
+      void savePacks(next);
+      return next;
+    });
+  }, []);
+
+  const removePack = useCallback(async (id: string) => {
+    setPacks((prev) => {
+      const next = prev.filter((p) => p.id !== id);
+      void savePacks(next);
+      return next;
+    });
+  }, []);
+
   const updateSettings = useCallback((patch: Partial<Settings>) => {
     setSettings((prev) => {
       const next = { ...prev, ...patch };
@@ -256,15 +308,19 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
       settings,
       daily,
       dailyDoneToday,
+      packs,
       startQuiz,
       startDaily,
+      startCustom,
       answer,
       finishQuiz,
       resetGame,
       clearHistory,
       refreshHistory,
       updateSettings,
-      startPractice
+      startPractice,
+      savePack,
+      removePack
     }),
     [
       config,
@@ -280,15 +336,19 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
       settings,
       daily,
       dailyDoneToday,
+      packs,
       startQuiz,
       startDaily,
+      startCustom,
       answer,
       finishQuiz,
       resetGame,
       clearHistory,
       refreshHistory,
       updateSettings,
-      startPractice
+      startPractice,
+      savePack,
+      removePack
     ]
   );
 

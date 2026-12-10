@@ -56,7 +56,9 @@ const Results: React.FC = () => {
     lastResult;
   const pct = accuracy(correctCount, total);
   const { emoji, title } = medal(pct);
-  const isPractice = config.categoryId === -1;
+  // Practice and custom-pack results can't be re-fetched, so "play again"
+  // sends the player home instead of re-running a server quiz.
+  const isPractice = config.mode === 'practice' || config.mode === 'custom';
 
   const playAgain = async () => {
     // Practice sessions aren't re-fetchable; send the player home to start one.

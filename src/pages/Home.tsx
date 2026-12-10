@@ -22,8 +22,10 @@ import {
 import {
   calendarOutline,
   checkmarkCircle,
+  chevronForwardOutline,
   flameOutline,
   flashOutline,
+  libraryOutline,
   playCircle,
   trophyOutline
 } from 'ionicons/icons';
@@ -40,7 +42,7 @@ const TIMES = [0, 10, 20, 30];
 
 const Home: React.FC = () => {
   const router = useIonRouter();
-  const { startQuiz, startDaily, loading, history, daily, dailyDoneToday } =
+  const { startQuiz, startDaily, loading, history, daily, dailyDoneToday, packs } =
     useQuiz();
   const todaysDaily = dailyConfig();
 
@@ -145,6 +147,17 @@ const Home: React.FC = () => {
             )}
           </div>
         </button>
+
+        <IonList inset>
+          <IonItem button detail={false} onClick={() => router.push('/packs')}>
+            <IonIcon slot="start" icon={libraryOutline} color="primary" />
+            <IonLabel>My Packs</IonLabel>
+            <IonNote slot="end">
+              {packs.length > 0 ? `${packs.length}` : 'Create'}
+            </IonNote>
+            <IonIcon slot="end" icon={chevronForwardOutline} color="medium" />
+          </IonItem>
+        </IonList>
 
         <IonList inset>
           <IonItem>

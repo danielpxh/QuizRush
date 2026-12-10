@@ -1,7 +1,27 @@
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type QuestionType = 'multiple' | 'boolean' | 'any';
 
-export type QuizMode = 'standard' | 'daily' | 'practice';
+export type QuizMode = 'standard' | 'daily' | 'practice' | 'custom';
+
+/** A user-authored question (plain data, before normalization for play). */
+export interface CustomQuestion {
+  id: string;
+  type: 'multiple' | 'boolean';
+  difficulty: Difficulty;
+  question: string;
+  correctAnswer: string;
+  /** Wrong answers. For boolean questions this is derived, not stored. */
+  incorrectAnswers: string[];
+}
+
+/** A named collection of user-authored questions, stored on-device. */
+export interface CustomPack {
+  id: string;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+  questions: CustomQuestion[];
+}
 
 export interface QuizConfig {
   amount: number;

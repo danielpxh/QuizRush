@@ -29,6 +29,8 @@ const Quiz = lazy(() => import('./pages/Quiz'));
 const Results = lazy(() => import('./pages/Results'));
 const Leaderboard = lazy(() => import('./pages/Leaderboard'));
 const Account = lazy(() => import('./pages/Account'));
+const Packs = lazy(() => import('./pages/Packs'));
+const PackEditor = lazy(() => import('./pages/PackEditor'));
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/react/css/core.css';
@@ -118,6 +120,12 @@ const App: React.FC = () => (
               </Route>
               <Route exact path="/account">
                 <Account />
+              </Route>
+              <Route exact path="/packs">
+                <Packs />
+              </Route>
+              <Route exact path="/packs/:id">
+                <PackEditor />
               </Route>
               {/* Tabbed app shell */}
               <Route path="/home">

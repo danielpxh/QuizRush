@@ -1,5 +1,9 @@
-# Local Postgres for QuizRush development.
-# Usage: docker compose up -d
+# QuizRush local infrastructure.
+#
+#   docker compose up -d                 # just Postgres (for `npm run start:dev`)
+#   docker compose --profile full up -d  # Postgres + the API in containers
+#
+# Nothing here runs until you invoke it.
 services:
   db:
     image: postgres:16-alpine
@@ -13,6 +17,36 @@ services:
       - '5432:5432'
     volumes:
       - quizrush-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d quizrush']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    # Only started with `--profile full`; otherwise run the API via npm.
+    profiles: ['full']
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: quizrush-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: quizrush
+      DB_SYNCHRONIZE: 'true'
+      JWT_SECRET: ${JWT_SECRET:-dev-insecure-secret-change-me}
+      JWT_EXPIRES_IN: 7d
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+    ports:
+      - '3000:3000'
 
 volumes:
   quizrush-db-data:

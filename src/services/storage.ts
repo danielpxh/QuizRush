@@ -2,6 +2,7 @@ import { Preferences } from '@capacitor/preferences';
 import {
   DEFAULT_DAILY,
   DEFAULT_SETTINGS,
+  type CustomPack,
   type DailyState,
   type QuizResult,
   type Settings
@@ -12,6 +13,7 @@ const KEY_SETTINGS = 'quizrush.settings';
 const KEY_TOKEN = 'quizrush.sessionToken';
 const KEY_DAILY = 'quizrush.daily';
 const KEY_AUTH = 'quizrush.auth';
+const KEY_PACKS = 'quizrush.customPacks';
 const MAX_HISTORY = 50;
 
 /** Safe wrappers so a missing storage backend (e.g. in tests) never throws. */
@@ -123,4 +125,19 @@ export async function saveAuth(auth: StoredAuth): Promise<void> {
 
 export async function clearAuth(): Promise<void> {
   await remove(KEY_AUTH);
+}
+
+export async function loadPacks(): Promise<CustomPack[]> {
+  const value = await get(KEY_PACKS);
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value) as CustomPack[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function savePacks(packs: CustomPack[]): Promise<void> {
+  await set(KEY_PACKS, JSON.stringify(packs));
 }

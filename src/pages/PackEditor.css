@@ -1,0 +1,32 @@
+.qr-pe-count {
+  padding: 0 20px 4px;
+}
+
+.qr-pe-question {
+  padding-bottom: 6px;
+}
+
+.qr-pe-qhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px 4px;
+}
+
+.qr-pe-qhead strong {
+  font-size: 0.95rem;
+}
+
+.qr-pe-qhead-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qr-pe-segment {
+  padding: 4px 12px 8px;
+}
+
+.qr-pe-add {
+  padding: 8px 16px 28px;
+}
