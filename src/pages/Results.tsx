@@ -10,6 +10,7 @@ import {
   IonPage,
   IonText,
   IonTitle,
+  IonToast,
   IonToolbar,
   useIonRouter
 } from '@ionic/react';
@@ -18,12 +19,15 @@ import {
   closeCircle,
   homeOutline,
   refreshOutline,
+  shareSocialOutline,
   timeOutline,
   flameOutline
 } from 'ionicons/icons';
+import { useState } from 'react';
 import { Redirect } from 'react-router-dom';
 import { useQuiz } from '../context/QuizContext';
 import { accuracy } from '../services/scoring';
+import { shareResult } from '../services/share';
 import './Results.css';
 
 function fmtTime(ms: number): string {
@@ -44,6 +48,7 @@ function medal(pct: number): { emoji: string; title: string } {
 const Results: React.FC = () => {
   const router = useIonRouter();
   const { lastResult, startQuiz, resetGame } = useQuiz();
+  const [toast, setToast] = useState<string | null>(null);
 
   if (!lastResult) return <Redirect to="/home" />;
 
@@ -51,8 +56,15 @@ const Results: React.FC = () => {
     lastResult;
   const pct = accuracy(correctCount, total);
   const { emoji, title } = medal(pct);
+  const isPractice = config.categoryId === -1;
 
   const playAgain = async () => {
+    // Practice sessions aren't re-fetchable; send the player home to start one.
+    if (isPractice) {
+      resetGame();
+      router.push('/home', 'back', 'replace');
+      return;
+    }
     const ok = await startQuiz(config);
     if (ok) router.push('/quiz', 'forward', 'replace');
   };
@@ -60,6 +72,12 @@ const Results: React.FC = () => {
   const goHome = () => {
     resetGame();
     router.push('/home', 'back', 'replace');
+  };
+
+  const onShare = async () => {
+    const outcome = await shareResult(lastResult);
+    if (outcome.method === 'clipboard') setToast('Score copied to clipboard');
+    else if (!outcome.shared) setToast('Sharing is not available on this device');
   };
 
   return (
@@ -101,15 +119,23 @@ const Results: React.FC = () => {
           </div>
         </div>
 
+        {isPractice && <IonNote className="qr-practice-tag">Practice session</IonNote>}
+
         <div className="qr-result-actions">
           <IonButton expand="block" onClick={playAgain}>
-            <IonIcon slot="start" icon={refreshOutline} />
-            Play again
+            <IonIcon slot="start" icon={isPractice ? homeOutline : refreshOutline} />
+            {isPractice ? 'Done' : 'Play again'}
           </IonButton>
-          <IonButton expand="block" fill="outline" onClick={goHome}>
-            <IonIcon slot="start" icon={homeOutline} />
-            Home
+          <IonButton expand="block" fill="outline" onClick={onShare}>
+            <IonIcon slot="start" icon={shareSocialOutline} />
+            Share
           </IonButton>
+          {!isPractice && (
+            <IonButton expand="block" fill="clear" onClick={goHome}>
+              <IonIcon slot="start" icon={homeOutline} />
+              Home
+            </IonButton>
+          )}
         </div>
 
         <IonText color="medium" className="qr-review-title">
@@ -135,6 +161,13 @@ const Results: React.FC = () => {
             </IonItem>
           ))}
         </IonList>
+
+        <IonToast
+          isOpen={toast !== null}
+          message={toast ?? ''}
+          duration={2000}
+          onDidDismiss={() => setToast(null)}
+        />
       </IonContent>
     </IonPage>
   );

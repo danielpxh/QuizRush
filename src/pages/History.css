@@ -105,3 +105,11 @@
   color: var(--ion-color-medium);
   line-height: 1.3;
 }
+
+.qr-practice-cta {
+  padding: 0 16px 4px;
+}
+
+.qr-empty ion-button {
+  margin-top: 16px;
+}

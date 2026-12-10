@@ -1,9 +1,16 @@
 import { Preferences } from '@capacitor/preferences';
-import { DEFAULT_SETTINGS, type QuizResult, type Settings } from '../types/quiz';
+import {
+  DEFAULT_DAILY,
+  DEFAULT_SETTINGS,
+  type DailyState,
+  type QuizResult,
+  type Settings
+} from '../types/quiz';
 
 const KEY_HISTORY = 'quizrush.history';
 const KEY_SETTINGS = 'quizrush.settings';
 const KEY_TOKEN = 'quizrush.sessionToken';
+const KEY_DAILY = 'quizrush.daily';
 const MAX_HISTORY = 50;
 
 /** Safe wrappers so a missing storage backend (e.g. in tests) never throws. */
@@ -66,6 +73,20 @@ export async function loadSettings(): Promise<Settings> {
 
 export async function saveSettings(settings: Settings): Promise<void> {
   await set(KEY_SETTINGS, JSON.stringify(settings));
+}
+
+export async function loadDaily(): Promise<DailyState> {
+  const value = await get(KEY_DAILY);
+  if (!value) return { ...DEFAULT_DAILY };
+  try {
+    return { ...DEFAULT_DAILY, ...(JSON.parse(value) as Partial<DailyState>) };
+  } catch {
+    return { ...DEFAULT_DAILY };
+  }
+}
+
+export async function saveDaily(state: DailyState): Promise<void> {
+  await set(KEY_DAILY, JSON.stringify(state));
 }
 
 export async function loadSessionToken(): Promise<string | null> {

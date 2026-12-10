@@ -9,21 +9,25 @@ import React, {
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import type {
   AnswerRecord,
+  DailyState,
   Question,
   QuizConfig,
   QuizResult,
   Settings
 } from '../types/quiz';
-import { DEFAULT_SETTINGS } from '../types/quiz';
+import { DEFAULT_DAILY, DEFAULT_SETTINGS } from '../types/quiz';
 import { fetchQuestions } from '../services/triviaApi';
 import {
   clearHistory as clearHistoryStore,
+  loadDaily,
   loadHistory,
   loadSettings,
+  saveDaily,
   saveResult,
   saveSettings
 } from '../services/storage';
 import { pointsForAnswer, summarize } from '../services/scoring';
+import { advanceDaily, dailyConfig, todayKey } from '../services/daily';
 import { playSound } from '../services/sound';
 
 interface QuizContextValue {
@@ -41,13 +45,18 @@ interface QuizContextValue {
   // history + settings
   history: QuizResult[];
   settings: Settings;
+  daily: DailyState;
+  dailyDoneToday: boolean;
   // actions
   startQuiz: (config: QuizConfig) => Promise<boolean>;
+  startDaily: () => Promise<boolean>;
   answer: (selected: string | null, timeMs: number) => void;
   finishQuiz: () => Promise<QuizResult | null>;
   resetGame: () => void;
   clearHistory: () => Promise<void>;
+  refreshHistory: () => Promise<void>;
   updateSettings: (patch: Partial<Settings>) => void;
+  startPractice: (records: AnswerRecord[]) => boolean;
 }
 
 const QuizContext = createContext<QuizContextValue | undefined>(undefined);
@@ -64,13 +73,19 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [lastResult, setLastResult] = useState<QuizResult | null>(null);
   const [history, setHistory] = useState<QuizResult[]>([]);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [daily, setDaily] = useState<DailyState>(DEFAULT_DAILY);
 
   // Load persisted data + apply theme on mount.
   useEffect(() => {
     void (async () => {
-      const [h, s] = await Promise.all([loadHistory(), loadSettings()]);
+      const [h, s, d] = await Promise.all([
+        loadHistory(),
+        loadSettings(),
+        loadDaily()
+      ]);
       setHistory(h);
       setSettings(s);
+      setDaily(d);
     })();
   }, []);
 
@@ -93,6 +108,8 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLoading(false);
     return qs.length > 0;
   }, []);
+
+  const startDaily = useCallback(() => startQuiz(dailyConfig()), [startQuiz]);
 
   const answer = useCallback(
     (selected: string | null, timeMs: number) => {
@@ -144,8 +161,22 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
       totalTimeMs,
       bestStreak
     };
-    const next = await saveResult(result);
-    setHistory(next);
+    // Practice sessions are not saved to history or stats.
+    const isPractice = config.mode === 'practice';
+    if (!isPractice) {
+      const next = await saveResult(result);
+      setHistory(next);
+    }
+
+    // Daily challenge: advance the day streak and best score.
+    if (config.mode === 'daily') {
+      setDaily((prev) => {
+        const updated = advanceDaily(prev, todayKey(), score);
+        void saveDaily(updated);
+        return updated;
+      });
+    }
+
     setLastResult(result);
     if (settings.sound) playSound('finish');
     return result;
@@ -167,6 +198,39 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setHistory([]);
   }, []);
 
+  const refreshHistory = useCallback(async () => {
+    const h = await loadHistory();
+    setHistory(h);
+  }, []);
+
+  /**
+   * Start a Practice session from a set of (usually missed) questions. Reuses
+   * the stored Question objects, reshuffling multiple-choice answers so the
+   * position isn't memorized. Returns false if there's nothing to practice.
+   */
+  const startPractice = useCallback((practiceRecords: AnswerRecord[]) => {
+    const qs = practiceRecords.map((r) => reshuffle(r.question));
+    if (qs.length === 0) return false;
+    const cfg: QuizConfig = {
+      amount: qs.length,
+      categoryId: -1,
+      categoryName: 'Practice',
+      difficulty: 'any',
+      type: 'any',
+      timePerQuestion: 0, // practice is untimed
+      mode: 'practice'
+    };
+    setConfig(cfg);
+    setQuestions(qs);
+    setOffline(false);
+    setCurrentIndex(0);
+    setRecords([]);
+    setScore(0);
+    setStreak(0);
+    setLastResult(null);
+    return true;
+  }, []);
+
   const updateSettings = useCallback((patch: Partial<Settings>) => {
     setSettings((prev) => {
       const next = { ...prev, ...patch };
@@ -174,6 +238,8 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return next;
     });
   }, []);
+
+  const dailyDoneToday = daily.lastCompletedDay === todayKey();
 
   const value = useMemo<QuizContextValue>(
     () => ({
@@ -188,12 +254,17 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
       lastResult,
       history,
       settings,
+      daily,
+      dailyDoneToday,
       startQuiz,
+      startDaily,
       answer,
       finishQuiz,
       resetGame,
       clearHistory,
-      updateSettings
+      refreshHistory,
+      updateSettings,
+      startPractice
     }),
     [
       config,
@@ -207,17 +278,33 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
       lastResult,
       history,
       settings,
+      daily,
+      dailyDoneToday,
       startQuiz,
+      startDaily,
       answer,
       finishQuiz,
       resetGame,
       clearHistory,
-      updateSettings
+      refreshHistory,
+      updateSettings,
+      startPractice
     ]
   );
 
   return <QuizContext.Provider value={value}>{children}</QuizContext.Provider>;
 };
+
+/** Return a copy of a question with its multiple-choice answers reshuffled. */
+function reshuffle(q: Question): Question {
+  if (q.type === 'boolean') return { ...q };
+  const answers = [...q.answers];
+  for (let i = answers.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [answers[i], answers[j]] = [answers[j], answers[i]];
+  }
+  return { ...q, answers };
+}
 
 function applyTheme(theme: Settings['theme']) {
   if (typeof document === 'undefined') return;

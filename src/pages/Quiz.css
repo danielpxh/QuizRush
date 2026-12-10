@@ -57,3 +57,27 @@
   gap: 12px;
   padding: 0 16px;
 }
+
+.qr-pause-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--ion-background-color, #fff);
+  text-align: center;
+}
+
+.qr-pause-overlay ion-icon {
+  font-size: 3rem;
+  color: var(--ion-color-primary);
+}
+
+.qr-pause-overlay h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+}

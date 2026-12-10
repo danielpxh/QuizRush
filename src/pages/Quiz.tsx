@@ -12,12 +12,18 @@ import {
   IonToolbar,
   useIonRouter
 } from '@ionic/react';
-import { closeOutline, flameOutline } from 'ionicons/icons';
+import {
+  closeOutline,
+  flameOutline,
+  pauseOutline,
+  playOutline
+} from 'ionicons/icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Redirect } from 'react-router-dom';
 import AnswerButton from '../components/AnswerButton';
 import Timer from '../components/Timer';
 import { useQuiz } from '../context/QuizContext';
+import { useAppActive } from '../hooks/useAppActive';
 import './Quiz.css';
 
 const REVEAL_MS = 1100;
@@ -39,8 +45,15 @@ const Quiz: React.FC = () => {
   const [selected, setSelected] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
   const [showQuit, setShowQuit] = useState(false);
+  const [manualPaused, setManualPaused] = useState(false);
   const questionStart = useRef<number>(Date.now());
+  const pauseStart = useRef<number | null>(null);
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const appActive = useAppActive();
+  // Pause when manually paused or when the app is backgrounded (but not once
+  // an answer is locked in and revealing).
+  const paused = (manualPaused || !appActive) && !locked;
 
   const total = questions.length;
   const question = questions[currentIndex];
@@ -50,8 +63,22 @@ const Quiz: React.FC = () => {
   useEffect(() => {
     setSelected(null);
     setLocked(false);
+    setManualPaused(false);
+    pauseStart.current = null;
     questionStart.current = Date.now();
   }, [currentIndex]);
+
+  // Exclude paused time from the per-question timing used for scoring: record
+  // when a pause starts and shift questionStart forward by the paused span on
+  // resume.
+  useEffect(() => {
+    if (paused) {
+      if (pauseStart.current === null) pauseStart.current = Date.now();
+    } else if (pauseStart.current !== null) {
+      questionStart.current += Date.now() - pauseStart.current;
+      pauseStart.current = null;
+    }
+  }, [paused]);
 
   // When all questions are done, persist the result and go to results.
   useEffect(() => {
@@ -127,12 +154,31 @@ const Quiz: React.FC = () => {
             <IonBadge color="primary" className="qr-score">
               {score.toLocaleString()}
             </IonBadge>
+            {!locked && (
+              <IonButton
+                onClick={() => setManualPaused((p) => !p)}
+                aria-label={manualPaused ? 'Resume quiz' : 'Pause quiz'}
+              >
+                <IonIcon slot="icon-only" icon={manualPaused ? playOutline : pauseOutline} />
+              </IonButton>
+            )}
           </IonButtons>
         </IonToolbar>
         <IonProgressBar value={progress} />
       </IonHeader>
 
       <IonContent className="qr-quiz">
+        {paused && (
+          <div className="qr-pause-overlay">
+            <IonIcon icon={pauseOutline} />
+            <h2>Paused</h2>
+            <IonButton onClick={() => setManualPaused(false)}>
+              <IonIcon slot="start" icon={playOutline} />
+              Resume
+            </IonButton>
+          </div>
+        )}
+
         {offline && (
           <div className="qr-offline-banner">Offline mode — using local questions</div>
         )}
@@ -141,7 +187,7 @@ const Quiz: React.FC = () => {
           <Timer
             seconds={config.timePerQuestion}
             resetKey={currentIndex}
-            paused={locked}
+            paused={locked || paused}
             onExpire={() => commitAnswer(null)}
           />
         )}

@@ -1,13 +1,16 @@
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type QuestionType = 'multiple' | 'boolean' | 'any';
 
+export type QuizMode = 'standard' | 'daily' | 'practice';
+
 export interface QuizConfig {
   amount: number;
-  categoryId: number; // 0 = Any category
+  categoryId: number; // 0 = Any category, -1 = practice
   categoryName: string;
   difficulty: Difficulty | 'any';
   type: QuestionType;
   timePerQuestion: number; // seconds; 0 = no timer
+  mode?: QuizMode; // defaults to 'standard' when absent
 }
 
 export interface Category {
@@ -51,6 +54,21 @@ export interface Settings {
   haptics: boolean;
   theme: 'light' | 'dark' | 'system';
 }
+
+export interface DailyState {
+  /** The calendar-day key ("YYYY-MM-DD") the player last completed. */
+  lastCompletedDay: string | null;
+  /** Consecutive-day completion streak. */
+  streak: number;
+  /** Best score achieved on the most recently completed daily. */
+  lastScore: number;
+}
+
+export const DEFAULT_DAILY: DailyState = {
+  lastCompletedDay: null,
+  streak: 0,
+  lastScore: 0
+};
 
 export const DEFAULT_SETTINGS: Settings = {
   sound: true,

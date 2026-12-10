@@ -1,7 +1,7 @@
 {
   "name": "quiz-rush",
   "private": true,
-  "version": "0.0.1",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test.e2e": "cypress run",
     "test.unit": "vitest",
+    "test": "vitest run",
     "lint": "eslint"
   },
   "dependencies": {
@@ -18,6 +19,7 @@
     "@capacitor/ios": "7.4.4",
     "@capacitor/keyboard": "7.0.3",
     "@capacitor/preferences": "^7.0.4",
+    "@capacitor/share": "^7.0.4",
     "@capacitor/status-bar": "7.0.3",
     "@ionic/react": "^8.5.0",
     "@ionic/react-router": "^8.5.0",

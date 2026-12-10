@@ -19,10 +19,18 @@ import {
   IonToolbar,
   useIonRouter
 } from '@ionic/react';
-import { flashOutline, playCircle, trophyOutline } from 'ionicons/icons';
-import { useState } from 'react';
-import { CATEGORIES, categoryName } from '../services/triviaApi';
+import {
+  calendarOutline,
+  checkmarkCircle,
+  flameOutline,
+  flashOutline,
+  playCircle,
+  trophyOutline
+} from 'ionicons/icons';
+import { useEffect, useState } from 'react';
+import { CATEGORIES, categoryName, warmQuestions } from '../services/triviaApi';
 import { useQuiz } from '../context/QuizContext';
+import { dailyConfig } from '../services/daily';
 import { unlockAudio } from '../services/sound';
 import { DEFAULT_CONFIG, type Difficulty, type QuestionType } from '../types/quiz';
 import './Home.css';
@@ -32,7 +40,9 @@ const TIMES = [0, 10, 20, 30];
 
 const Home: React.FC = () => {
   const router = useIonRouter();
-  const { startQuiz, loading, history } = useQuiz();
+  const { startQuiz, startDaily, loading, history, daily, dailyDoneToday } =
+    useQuiz();
+  const todaysDaily = dailyConfig();
 
   const [categoryId, setCategoryId] = useState(DEFAULT_CONFIG.categoryId);
   const [difficulty, setDifficulty] = useState<Difficulty | 'any'>(DEFAULT_CONFIG.difficulty);
@@ -42,6 +52,28 @@ const Home: React.FC = () => {
 
   const bestScore = history.reduce((max, r) => Math.max(max, r.score), 0);
   const gamesPlayed = history.length;
+
+  // Warm the question cache in the background as the selection changes, so
+  // starting a quiz feels instant and survives API rate limits.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      warmQuestions({
+        amount,
+        categoryId,
+        categoryName: categoryName(categoryId),
+        difficulty,
+        type,
+        timePerQuestion
+      });
+    }, 600);
+    return () => clearTimeout(t);
+  }, [amount, categoryId, difficulty, type, timePerQuestion]);
+
+  const onDaily = async () => {
+    unlockAudio();
+    const ok = await startDaily();
+    if (ok) router.push('/quiz', 'forward', 'push');
+  };
 
   const onStart = async () => {
     unlockAudio(); // must run from a user gesture to enable audio on mobile
@@ -87,6 +119,32 @@ const Home: React.FC = () => {
             </div>
           </div>
         </div>
+
+        <button
+          type="button"
+          className={`qr-daily ${dailyDoneToday ? 'qr-daily--done' : ''}`}
+          onClick={onDaily}
+        >
+          <IonIcon icon={calendarOutline} className="qr-daily-icon" />
+          <div className="qr-daily-body">
+            <span className="qr-daily-title">Daily Challenge</span>
+            <span className="qr-daily-sub">
+              {todaysDaily.categoryName} · {todaysDaily.difficulty}
+            </span>
+          </div>
+          <div className="qr-daily-right">
+            {daily.streak > 0 && (
+              <span className="qr-daily-streak">
+                <IonIcon icon={flameOutline} /> {daily.streak}
+              </span>
+            )}
+            {dailyDoneToday ? (
+              <IonIcon icon={checkmarkCircle} className="qr-daily-done-icon" />
+            ) : (
+              <IonIcon icon={playCircle} className="qr-daily-play-icon" />
+            )}
+          </div>
+        </button>
 
         <IonList inset>
           <IonItem>

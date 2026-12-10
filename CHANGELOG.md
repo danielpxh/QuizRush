@@ -3,6 +3,36 @@
 All notable changes to QuizRush are documented here. This project follows
 [Semantic Versioning](https://semver.org).
 
+## [1.1.0] - 2026-12-09
+
+Reliability, replay value, and a real test suite.
+
+### Added
+
+- **Daily Challenge** — a seeded quiz (same category/difficulty for everyone on
+  a given calendar day) with a consecutive-day streak counter, surfaced as a
+  card on Home.
+- **Practice mode** — re-quiz the questions you previously missed, pulled from
+  history, reshuffled and untimed. Practice runs don't affect stats.
+- **Category stats** — per-category games, best score, and accuracy on the
+  History screen.
+- **Share results** — share your score via the native share sheet (Capacitor
+  Share), the Web Share API, or a clipboard fallback.
+- **Pause / resume** — a manual pause button plus automatic pause when the app
+  is backgrounded; paused time is excluded from per-question scoring.
+- **Unit test suite** — 47 tests covering scoring, achievements, the API layer
+  (caching, token retry, rate-limit backoff, offline fallback), practice,
+  category stats, daily seeding/streaks, and share text. Added a `test` script.
+
+### Changed
+
+- **Question caching + prefetch** — fetched questions are pooled and the next
+  batch is warmed in the background, so "Play again" and quick restarts are
+  instant and resilient to the Open Trivia DB rate limit.
+- **Rate-limit handling** — HTTP 429 / response-code 5 now trigger a short
+  backoff and retry before falling back to the offline bank.
+- Question IDs use a monotonic counter to avoid same-millisecond collisions.
+
 ## [1.0.0] - 2026-12-09
 
 First full release. QuizRush grew from the default Ionic starter into a complete

@@ -11,14 +11,25 @@ import {
   IonList,
   IonNote,
   IonPage,
+  IonRefresher,
+  IonRefresherContent,
   IonTitle,
-  IonToolbar
+  IonToolbar,
+  useIonRouter,
+  type RefresherCustomEvent
 } from '@ionic/react';
-import { trashOutline, trophyOutline } from 'ionicons/icons';
+import {
+  barbellOutline,
+  playCircle,
+  trashOutline,
+  trophyOutline
+} from 'ionicons/icons';
 import { useMemo, useState } from 'react';
 import { useQuiz } from '../context/QuizContext';
 import { accuracy } from '../services/scoring';
 import { evaluateAchievements } from '../services/achievements';
+import { collectMissedRecords } from '../services/practice';
+import { categoryStats } from '../services/categoryStats';
 import './History.css';
 
 function fmtDate(ts: number): string {
@@ -31,7 +42,8 @@ function fmtDate(ts: number): string {
 }
 
 const History: React.FC = () => {
-  const { history, clearHistory } = useQuiz();
+  const router = useIonRouter();
+  const { history, clearHistory, refreshHistory, startPractice } = useQuiz();
   const [confirm, setConfirm] = useState(false);
 
   const best = history.reduce((m, r) => Math.max(m, r.score), 0);
@@ -41,6 +53,20 @@ const History: React.FC = () => {
 
   const achievements = useMemo(() => evaluateAchievements(history), [history]);
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
+
+  const missed = useMemo(() => collectMissedRecords(history), [history]);
+  const catStats = useMemo(() => categoryStats(history), [history]);
+
+  const onRefresh = async (e: RefresherCustomEvent) => {
+    await refreshHistory();
+    await e.detail.complete();
+  };
+
+  const practiceMissed = () => {
+    if (startPractice(missed)) {
+      router.push('/quiz', 'forward', 'push');
+    }
+  };
 
   return (
     <IonPage>
@@ -63,11 +89,19 @@ const History: React.FC = () => {
           </IonToolbar>
         </IonHeader>
 
+        <IonRefresher slot="fixed" onIonRefresh={onRefresh}>
+          <IonRefresherContent />
+        </IonRefresher>
+
         {history.length === 0 ? (
           <div className="qr-empty">
             <IonIcon icon={trophyOutline} />
             <h2>No games yet</h2>
             <p>Finish a quiz and your scores will show up here.</p>
+            <IonButton onClick={() => router.push('/home', 'back')}>
+              <IonIcon slot="start" icon={playCircle} />
+              Play your first quiz
+            </IonButton>
           </div>
         ) : (
           <>
@@ -85,6 +119,16 @@ const History: React.FC = () => {
                 <span>Accuracy</span>
               </div>
             </div>
+
+            {missed.length > 0 && (
+              <div className="qr-practice-cta">
+                <IonButton expand="block" fill="outline" onClick={practiceMissed}>
+                  <IonIcon slot="start" icon={barbellOutline} />
+                  Practice {missed.length} missed question
+                  {missed.length === 1 ? '' : 's'}
+                </IonButton>
+              </div>
+            )}
 
             <div className="qr-ach-header">
               <h2>Achievements</h2>
@@ -105,6 +149,30 @@ const History: React.FC = () => {
                 </div>
               ))}
             </div>
+
+            {catStats.length > 0 && (
+              <>
+                <div className="qr-ach-header">
+                  <h2>By category</h2>
+                </div>
+                <IonList inset>
+                  {catStats.map((c) => (
+                    <IonItem key={c.category}>
+                      <IonLabel className="ion-text-wrap">
+                        <h2>{c.category}</h2>
+                        <p>
+                          {c.games} game{c.games === 1 ? '' : 's'} · {c.accuracy}%
+                          accuracy
+                        </p>
+                      </IonLabel>
+                      <IonBadge slot="end" color="primary">
+                        {c.bestScore.toLocaleString()}
+                      </IonBadge>
+                    </IonItem>
+                  ))}
+                </IonList>
+              </>
+            )}
 
             <div className="qr-ach-header">
               <h2>Recent games</h2>
