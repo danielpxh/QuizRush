@@ -20,6 +20,7 @@ import {
 import { lazy, Suspense } from 'react';
 import { QuizProvider } from './context/QuizContext';
 import { AuthProvider } from './context/AuthContext';
+import { I18nProvider, useI18n } from './i18n/I18nContext';
 
 /* Pages are code-split so each route loads its own chunk on demand. */
 const Home = lazy(() => import('./pages/Home'));
@@ -61,8 +62,10 @@ import './theme/variables.css';
 
 setupIonicReact();
 
-/** The three tabbed sections of the app. */
-const Tabs: React.FC = () => (
+/** The tabbed sections of the app. */
+const Tabs: React.FC = () => {
+  const { t } = useI18n();
+  return (
   <IonTabs>
     <IonRouterOutlet>
       <Route exact path="/home">
@@ -84,23 +87,24 @@ const Tabs: React.FC = () => (
     <IonTabBar slot="bottom">
       <IonTabButton tab="home" href="/home">
         <IonIcon aria-hidden="true" icon={homeOutline} />
-        <IonLabel>Home</IonLabel>
+        <IonLabel>{t('tab.home')}</IonLabel>
       </IonTabButton>
       <IonTabButton tab="leaderboard" href="/leaderboard">
         <IonIcon aria-hidden="true" icon={podiumOutline} />
-        <IonLabel>Ranks</IonLabel>
+        <IonLabel>{t('tab.ranks')}</IonLabel>
       </IonTabButton>
       <IonTabButton tab="history" href="/history">
         <IonIcon aria-hidden="true" icon={timeOutline} />
-        <IonLabel>History</IonLabel>
+        <IonLabel>{t('tab.history')}</IonLabel>
       </IonTabButton>
       <IonTabButton tab="settings" href="/settings">
         <IonIcon aria-hidden="true" icon={settingsOutline} />
-        <IonLabel>Settings</IonLabel>
+        <IonLabel>{t('tab.settings')}</IonLabel>
       </IonTabButton>
     </IonTabBar>
   </IonTabs>
-);
+  );
+};
 
 const RouteFallback: React.FC = () => <IonProgressBar type="indeterminate" />;
 
@@ -108,6 +112,7 @@ const App: React.FC = () => (
   <IonApp>
     <AuthProvider>
       <QuizProvider>
+        <I18nProvider>
         <IonReactRouter>
           <Suspense fallback={<RouteFallback />}>
             <IonRouterOutlet>
@@ -146,6 +151,7 @@ const App: React.FC = () => (
             </IonRouterOutlet>
           </Suspense>
         </IonReactRouter>
+        </I18nProvider>
       </QuizProvider>
     </AuthProvider>
   </IonApp>

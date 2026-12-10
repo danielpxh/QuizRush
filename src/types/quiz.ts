@@ -73,6 +73,8 @@ export interface Settings {
   sound: boolean;
   haptics: boolean;
   theme: 'light' | 'dark' | 'system';
+  /** UI language. 'auto' follows the device language. */
+  locale: 'auto' | 'en' | 'es';
 }
 
 export interface DailyState {
@@ -93,7 +95,8 @@ export const DEFAULT_DAILY: DailyState = {
 export const DEFAULT_SETTINGS: Settings = {
   sound: true,
   haptics: true,
-  theme: 'system'
+  theme: 'system',
+  locale: 'auto'
 };
 
 export const DEFAULT_CONFIG: QuizConfig = {

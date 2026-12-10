@@ -3,6 +3,7 @@
 
 # build output
 /dist
+*.tsbuildinfo
 
 # environment (never commit secrets)
 .env

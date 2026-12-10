@@ -18,17 +18,21 @@ import {
   chevronForwardOutline,
   colorPaletteOutline,
   informationCircleOutline,
+  languageOutline,
   personCircleOutline,
   pulseOutline,
   volumeHighOutline
 } from 'ionicons/icons';
 import { useQuiz } from '../context/QuizContext';
 import { useAuth } from '../context/AuthContext';
+import { useI18n } from '../i18n/I18nContext';
+import { LOCALES } from '../i18n/translations';
 import type { Settings as SettingsType } from '../types/quiz';
 
 const Settings: React.FC = () => {
   const { settings, updateSettings } = useQuiz();
   const { backendEnabled, user } = useAuth();
+  const { t } = useI18n();
 
   return (
     <IonPage>
@@ -47,7 +51,7 @@ const Settings: React.FC = () => {
         {backendEnabled && (
           <IonList inset>
             <IonListHeader>
-              <IonLabel>Account</IonLabel>
+              <IonLabel>{t('settings.account')}</IonLabel>
             </IonListHeader>
             <IonItem button routerLink="/account" detail={false}>
               <IonIcon slot="start" icon={personCircleOutline} />
@@ -64,28 +68,54 @@ const Settings: React.FC = () => {
 
         <IonList inset>
           <IonListHeader>
-            <IonLabel>Appearance</IonLabel>
+            <IonLabel>{t('settings.appearance')}</IonLabel>
           </IonListHeader>
           <IonItem>
             <IonIcon slot="start" icon={colorPaletteOutline} />
             <IonSelect
-              label="Theme"
+              label={t('settings.theme')}
               value={settings.theme}
               interface="action-sheet"
               onIonChange={(e) =>
                 updateSettings({ theme: e.detail.value as SettingsType['theme'] })
               }
             >
-              <IonSelectOption value="system">System</IonSelectOption>
-              <IonSelectOption value="light">Light</IonSelectOption>
-              <IonSelectOption value="dark">Dark</IonSelectOption>
+              <IonSelectOption value="system">
+                {t('settings.theme.system')}
+              </IonSelectOption>
+              <IonSelectOption value="light">
+                {t('settings.theme.light')}
+              </IonSelectOption>
+              <IonSelectOption value="dark">
+                {t('settings.theme.dark')}
+              </IonSelectOption>
+            </IonSelect>
+          </IonItem>
+          <IonItem>
+            <IonIcon slot="start" icon={languageOutline} />
+            <IonSelect
+              label={t('settings.language')}
+              value={settings.locale}
+              interface="action-sheet"
+              onIonChange={(e) =>
+                updateSettings({
+                  locale: e.detail.value as SettingsType['locale'],
+                })
+              }
+            >
+              <IonSelectOption value="auto">Auto</IonSelectOption>
+              {LOCALES.map((l) => (
+                <IonSelectOption key={l.code} value={l.code}>
+                  {l.label}
+                </IonSelectOption>
+              ))}
             </IonSelect>
           </IonItem>
         </IonList>
 
         <IonList inset>
           <IonListHeader>
-            <IonLabel>Feedback</IonLabel>
+            <IonLabel>{t('settings.feedback')}</IonLabel>
           </IonListHeader>
           <IonItem>
             <IonIcon slot="start" icon={pulseOutline} />
@@ -93,7 +123,7 @@ const Settings: React.FC = () => {
               checked={settings.haptics}
               onIonChange={(e) => updateSettings({ haptics: e.detail.checked })}
             >
-              Haptics
+              {t('settings.haptics')}
             </IonToggle>
           </IonItem>
           <IonItem>
@@ -102,7 +132,7 @@ const Settings: React.FC = () => {
               checked={settings.sound}
               onIonChange={(e) => updateSettings({ sound: e.detail.checked })}
             >
-              Sound effects
+              {t('settings.sound')}
             </IonToggle>
           </IonItem>
         </IonList>
