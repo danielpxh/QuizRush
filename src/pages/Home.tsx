@@ -104,14 +104,18 @@ const Home: React.FC = () => {
           <p>Answer fast, keep your streak alive, and chase your best run.</p>
           <div className="qr-stats">
             <div className="qr-stat">
-              <IonIcon icon={trophyOutline} />
-              <strong>{bestScore.toLocaleString()}</strong>
-              <span>Best score</span>
+              <IonIcon icon={trophyOutline} className="qr-stat-icon" />
+              <div className="qr-stat-text">
+                <strong>{bestScore.toLocaleString()}</strong>
+                <span>Best score</span>
+              </div>
             </div>
             <div className="qr-stat">
-              <IonIcon icon={playCircle} />
-              <strong>{gamesPlayed}</strong>
-              <span>Games played</span>
+              <IonIcon icon={playCircle} className="qr-stat-icon" />
+              <div className="qr-stat-text">
+                <strong>{gamesPlayed}</strong>
+                <span>Games played</span>
+              </div>
             </div>
           </div>
         </div>

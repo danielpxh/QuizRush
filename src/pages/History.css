@@ -1,22 +1,49 @@
 .qr-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 70vh;
   text-align: center;
-  padding: 64px 24px;
+  padding: 24px;
   color: var(--ion-color-medium);
 }
 
-.qr-empty ion-icon {
-  font-size: 3rem;
-  color: var(--ion-color-step-300, #bbb);
+/* Soft brand-tinted circle holding the empty-state icon. */
+.qr-empty-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: rgba(var(--ion-color-primary-rgb), 0.12);
+  margin-bottom: 18px;
+}
+
+.qr-empty-badge ion-icon {
+  font-size: 2.4rem;
+  color: var(--ion-color-primary);
 }
 
 .qr-empty h2 {
-  margin: 12px 0 4px;
-  font-size: 1.2rem;
+  margin: 0 0 6px;
+  font-family: var(--qr-font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
   color: var(--ion-text-color);
 }
 
 .qr-empty p {
-  margin: 0;
+  margin: 0 0 24px;
+  max-width: 300px;
+  line-height: 1.45;
+}
+
+.qr-empty-cta {
+  --padding-start: 24px;
+  --padding-end: 24px;
+  font-weight: 600;
 }
 
 .qr-history-summary {
@@ -114,6 +141,4 @@
   padding: 0 16px 4px;
 }
 
-.qr-empty ion-button {
-  margin-top: 16px;
-}
+

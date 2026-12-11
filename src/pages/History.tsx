@@ -25,6 +25,7 @@ import {
   trophyOutline
 } from 'ionicons/icons';
 import { useMemo, useState } from 'react';
+import Logo from '../components/Logo';
 import { useQuiz } from '../context/QuizContext';
 import { accuracy } from '../services/scoring';
 import { evaluateAchievements } from '../services/achievements';
@@ -72,7 +73,10 @@ const History: React.FC = () => {
     <IonPage>
       <IonHeader>
         <IonToolbar>
-          <IonTitle>History</IonTitle>
+          <div className="qr-tab-brand">
+            <Logo size={30} />
+            <span className="qr-tab-page">History</span>
+          </div>
           {history.length > 0 && (
             <IonButtons slot="end">
               <IonButton onClick={() => setConfirm(true)} aria-label="Clear history">
@@ -95,10 +99,17 @@ const History: React.FC = () => {
 
         {history.length === 0 ? (
           <div className="qr-empty">
-            <IonIcon icon={trophyOutline} />
+            <div className="qr-empty-badge">
+              <IonIcon icon={trophyOutline} />
+            </div>
             <h2>Nothing here yet</h2>
             <p>Play a round and it'll land here with your score and stats.</p>
-            <IonButton onClick={() => router.push('/home', 'back')}>
+            <IonButton
+              className="qr-empty-cta"
+              shape="round"
+              size="large"
+              onClick={() => router.push('/home', 'back')}
+            >
               <IonIcon slot="start" icon={playCircle} />
               Play your first quiz
             </IonButton>

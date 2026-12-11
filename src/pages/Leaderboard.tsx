@@ -18,6 +18,7 @@ import {
 } from '@ionic/react';
 import { cloudOfflineOutline, trophyOutline } from 'ionicons/icons';
 import { useCallback, useEffect, useState } from 'react';
+import Logo from '../components/Logo';
 import { useAuth } from '../context/AuthContext';
 import {
   type LeaderboardEntry,
@@ -62,7 +63,10 @@ const Leaderboard: React.FC = () => {
     <IonPage>
       <IonHeader>
         <IonToolbar>
-          <IonTitle>Leaderboard</IonTitle>
+          <div className="qr-tab-brand">
+            <Logo size={30} />
+            <span className="qr-tab-page">Leaderboard</span>
+          </div>
         </IonToolbar>
       </IonHeader>
       <IonContent fullscreen>

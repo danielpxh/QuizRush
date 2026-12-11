@@ -55,6 +55,25 @@ ion-title[size='large'] {
   font-weight: 700;
 }
 
+/* Shared QuizRush logo+wordmark in every tab's header toolbar (Home uses the
+   same treatment via .qr-home-brand). Secondary tabs add the page name after
+   the wordmark, separated by a thin divider. */
+.qr-tab-brand {
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+}
+
+.qr-tab-page {
+  margin-left: 10px;
+  padding-left: 11px;
+  border-left: 1.5px solid var(--qr-border);
+  font-family: var(--qr-font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--ion-color-medium);
+}
+
 /* Dark mode surface tokens. */
 .ion-palette-dark {
   --qr-surface: #1c1c24;

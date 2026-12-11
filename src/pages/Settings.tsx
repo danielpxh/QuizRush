@@ -39,7 +39,10 @@ const Settings: React.FC = () => {
     <IonPage>
       <IonHeader>
         <IonToolbar>
-          <IonTitle>Settings</IonTitle>
+          <div className="qr-tab-brand">
+            <Logo size={30} />
+            <span className="qr-tab-page">Settings</span>
+          </div>
         </IonToolbar>
       </IonHeader>
       <IonContent fullscreen>

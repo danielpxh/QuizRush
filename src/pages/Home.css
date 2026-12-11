@@ -4,8 +4,16 @@
   padding-left: 8px;
 }
 
+/* Make Ionic inset lists use the same 16px side gutter as our custom blocks
+   (hero, stats, daily card), so everything lines up on one left/right edge. */
+.qr-home ion-list.list-inset {
+  margin-inline: 16px;
+  margin-top: 12px;
+  border-radius: var(--qr-radius);
+}
+
 .qr-hero {
-  padding: 20px 20px 4px;
+  padding: 18px 16px 6px;
 }
 
 .qr-hero h1 {
@@ -17,7 +25,7 @@
 }
 
 .qr-hero p {
-  margin: 0 0 18px;
+  margin: 0 0 16px;
   color: var(--ion-color-medium);
   font-size: 0.95rem;
   line-height: 1.4;
@@ -31,26 +39,34 @@
 .qr-stat {
   flex: 1;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 14px;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
   border-radius: var(--qr-radius);
   background: var(--qr-surface);
   border: 1px solid var(--qr-border);
 }
 
-.qr-stat ion-icon {
-  font-size: 1.4rem;
+.qr-stat-icon {
+  flex: 0 0 auto;
+  font-size: 1.5rem;
   color: var(--ion-color-primary);
 }
 
-.qr-stat strong {
-  font-size: 1.3rem;
+.qr-stat-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+  min-width: 0;
+}
+
+.qr-stat-text strong {
+  font-family: var(--qr-font-display);
+  font-size: 1.35rem;
   font-variant-numeric: tabular-nums;
 }
 
-.qr-stat span {
+.qr-stat-text span {
   font-size: 0.75rem;
   color: var(--ion-color-medium);
 }
