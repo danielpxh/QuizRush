@@ -1,0 +1,30 @@
+# Render blueprint for the QuizRush API.
+# In Render: New → Blueprint → point at this repo. Render reads this file.
+# Set the secret env vars (DATABASE_URL, JWT_SECRET, CORS_ORIGINS) in the
+# dashboard — never commit them.
+services:
+  - type: web
+    name: quizrush-api
+    runtime: node
+    rootDir: server
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: node dist/main.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: PORT
+        value: '3000'
+      - key: DB_SYNCHRONIZE
+        value: 'false'
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      # Set these in the Render dashboard (marked sync:false so they are not
+      # taken from this file and never stored in git):
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
