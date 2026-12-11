@@ -96,8 +96,8 @@ const History: React.FC = () => {
         {history.length === 0 ? (
           <div className="qr-empty">
             <IonIcon icon={trophyOutline} />
-            <h2>No games yet</h2>
-            <p>Finish a quiz and your scores will show up here.</p>
+            <h2>Nothing here yet</h2>
+            <p>Play a round and it'll land here with your score and stats.</p>
             <IonButton onClick={() => router.push('/home', 'back')}>
               <IonIcon slot="start" icon={playCircle} />
               Play your first quiz

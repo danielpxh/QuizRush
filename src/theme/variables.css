@@ -1,20 +1,62 @@
 /* QuizRush theme
-   For information on how to create your own theme, see:
-   http://ionicframework.com/docs/theming/ */
+   Flat, high-contrast, no gradients. Headings in Space Grotesk, body in Inter. */
 
 :root {
-  /* Brand primary: an energetic indigo/violet */
-  --ion-color-primary: #5b5bf0;
-  --ion-color-primary-rgb: 91, 91, 240;
+  /* Typography */
+  --ion-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, sans-serif;
+  --qr-font-display: 'Space Grotesk', 'Inter', sans-serif;
+
+  /* Brand: a deep electric indigo with a warm coral accent. Flat, no blends. */
+  --ion-color-primary: #4f46e5;
+  --ion-color-primary-rgb: 79, 70, 229;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #5050d3;
-  --ion-color-primary-tint: #6b6bf2;
+  --ion-color-primary-shade: #463dca;
+  --ion-color-primary-tint: #6a62e8;
 
-  --ion-color-secondary: #16c2a3;
-  --ion-color-secondary-rgb: 22, 194, 163;
+  --ion-color-secondary: #f05a3f;
+  --ion-color-secondary-rgb: 240, 90, 63;
   --ion-color-secondary-contrast: #ffffff;
   --ion-color-secondary-contrast-rgb: 255, 255, 255;
-  --ion-color-secondary-shade: #13ab8f;
-  --ion-color-secondary-tint: #2dc8ac;
+  --ion-color-secondary-shade: #d34f37;
+  --ion-color-secondary-tint: #f26b52;
+
+  --ion-color-success: #0ea66b;
+  --ion-color-success-rgb: 14, 166, 107;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #0c9260;
+  --ion-color-success-tint: #26af7a;
+
+  /* Shared surface tokens used across the app (flat fills + borders). */
+  --qr-surface: #f4f4f7;
+  --qr-border: #e4e4ec;
+  --qr-radius: 16px;
+}
+
+/* Bold, readable headings everywhere. */
+h1,
+h2,
+h3,
+ion-title,
+.qr-display {
+  font-family: var(--qr-font-display);
+  letter-spacing: -0.01em;
+}
+
+ion-title {
+  font-weight: 700;
+}
+
+/* Large collapsible headers: extra weight for presence. */
+ion-title.title-large,
+ion-title[size='large'] {
+  font-weight: 700;
+}
+
+/* Dark mode surface tokens. */
+.ion-palette-dark {
+  --qr-surface: #1c1c24;
+  --qr-border: #2c2c38;
 }

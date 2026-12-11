@@ -1,40 +1,43 @@
-.qr-hero {
-  text-align: center;
-  padding: 24px 20px 4px;
+.qr-home-brand {
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
 }
 
-.qr-hero-icon {
-  font-size: 3rem;
-  color: var(--ion-color-primary);
+.qr-hero {
+  padding: 20px 20px 4px;
 }
 
 .qr-hero h1 {
-  margin: 8px 0 4px;
-  font-size: 1.7rem;
-  font-weight: 800;
+  margin: 4px 0 6px;
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
 .qr-hero p {
-  margin: 0 0 16px;
+  margin: 0 0 18px;
   color: var(--ion-color-medium);
+  font-size: 0.95rem;
+  line-height: 1.4;
 }
 
 .qr-stats {
   display: flex;
   gap: 12px;
-  justify-content: center;
 }
 
 .qr-stat {
   flex: 1;
-  max-width: 160px;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 2px;
-  padding: 12px;
-  border-radius: 14px;
-  background: var(--ion-color-step-50, rgba(0, 0, 0, 0.04));
+  padding: 14px;
+  border-radius: var(--qr-radius);
+  background: var(--qr-surface);
+  border: 1px solid var(--qr-border);
 }
 
 .qr-stat ion-icon {
@@ -75,19 +78,16 @@
   margin: 12px 16px 4px;
   padding: 16px;
   border: none;
-  border-radius: 16px;
+  border-radius: var(--qr-radius);
   text-align: left;
   cursor: pointer;
   color: var(--ion-color-primary-contrast);
-  background: linear-gradient(
-    135deg,
-    var(--ion-color-primary),
-    var(--ion-color-secondary)
-  );
+  /* Flat brand fill — no gradient. */
+  background: var(--ion-color-primary);
 }
 
 .qr-daily--done {
-  opacity: 0.85;
+  background: var(--ion-color-success);
 }
 
 .qr-daily-icon {

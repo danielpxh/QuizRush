@@ -15,7 +15,6 @@ import {
   IonSelect,
   IonSelectOption,
   IonText,
-  IonTitle,
   IonToolbar,
   useIonRouter
 } from '@ionic/react';
@@ -24,12 +23,12 @@ import {
   checkmarkCircle,
   chevronForwardOutline,
   flameOutline,
-  flashOutline,
   libraryOutline,
   playCircle,
   trophyOutline
 } from 'ionicons/icons';
 import { useEffect, useState } from 'react';
+import Logo from '../components/Logo';
 import { CATEGORIES, categoryName, warmQuestions } from '../services/triviaApi';
 import { useQuiz } from '../context/QuizContext';
 import { dailyConfig } from '../services/daily';
@@ -94,20 +93,15 @@ const Home: React.FC = () => {
     <IonPage>
       <IonHeader>
         <IonToolbar>
-          <IonTitle>QuizRush</IonTitle>
+          <div className="qr-home-brand">
+            <Logo size={30} />
+          </div>
         </IonToolbar>
       </IonHeader>
       <IonContent fullscreen className="qr-home">
-        <IonHeader collapse="condense">
-          <IonToolbar>
-            <IonTitle size="large">QuizRush</IonTitle>
-          </IonToolbar>
-        </IonHeader>
-
         <div className="qr-hero">
-          <IonIcon icon={flashOutline} className="qr-hero-icon" />
-          <h1>Ready to rush?</h1>
-          <p>Beat the clock, build a streak, climb your high score.</p>
+          <h1>Pick a topic. Beat the clock.</h1>
+          <p>Answer fast, keep your streak alive, and chase your best run.</p>
           <div className="qr-stats">
             <div className="qr-stat">
               <IonIcon icon={trophyOutline} />
@@ -258,7 +252,8 @@ const Home: React.FC = () => {
           </IonButton>
           <IonNote className="qr-start-note">
             <IonText color="medium">
-              Questions from the Open Trivia DB, with an offline fallback.
+              Questions come from the Open Trivia DB. No signal? You'll still get
+              a round from the built-in set.
             </IonText>
           </IonNote>
         </div>

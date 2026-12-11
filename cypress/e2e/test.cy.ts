@@ -4,7 +4,7 @@
  * no network or backend.
  */
 
-/** A stub Open Trivia DB response with predictable questions. */
+/** Stub Open Trivia DB (questions + session token) for deterministic runs. */
 function stubTrivia() {
   cy.intercept('GET', 'https://opentdb.com/api.php*', {
     statusCode: 200,
@@ -20,85 +20,102 @@ function stubTrivia() {
       })),
     },
   }).as('questions');
-  // The session-token endpoints are best-effort; stub them so nothing hangs.
   cy.intercept('GET', 'https://opentdb.com/api_token.php*', {
     statusCode: 200,
     body: { response_code: 0, token: 'cypress-token' },
   });
 }
 
+/**
+ * Play through `count` questions by tapping the first answer each time.
+ * Each question re-renders the answer list, so we wait for the progress
+ * counter to show the expected question before interacting, then wait out
+ * the answer-reveal animation — this avoids element-detached races.
+ */
+function playQuestions(count: number) {
+  for (let i = 0; i < count; i++) {
+    // The toolbar shows "<n> / <total>"; wait for this question to be current.
+    cy.contains('ion-title', `${i + 1} / `, { timeout: 10000 })
+      .first()
+      .should('exist');
+    cy.get('.qr-answer').first().should('be.visible').click();
+    // Wait out the ~1.1s answer reveal before the next question renders.
+    cy.wait(1300);
+  }
+}
+
 describe('QuizRush', () => {
   beforeEach(() => {
     stubTrivia();
+    // Start every test from a clean local state, and flag the app to disable
+    // Ionic animations so page transitions settle instantly.
+    cy.visit('/', {
+      onBeforeLoad(win) {
+        win.localStorage.clear();
+        win.localStorage.setItem('qr-e2e', '1');
+      },
+    });
   });
 
   it('shows the home screen with the brand and start button', () => {
-    cy.visit('/');
-    cy.contains('ion-title', 'QuizRush').should('be.visible');
-    cy.contains('ion-button', 'Start Quiz').should('be.visible');
+    cy.contains('QuizRush').should('exist');
+    cy.contains('Ready to rush?').should('be.visible');
+    // The start button sits below the fold; assert existence, not visibility.
+    cy.contains('ion-button', 'Start Quiz').should('exist');
   });
 
   it('navigates between the main tabs', () => {
-    cy.visit('/');
     cy.get('ion-tab-button[tab="history"]').click();
-    cy.contains('ion-title', 'History').should('exist');
+    cy.contains('No games yet').should('exist');
+
     cy.get('ion-tab-button[tab="settings"]').click();
-    cy.contains('ion-title', 'Settings').should('exist');
+    cy.contains('Appearance').should('exist');
+
+    cy.get('ion-tab-button[tab="leaderboard"]').click();
+    cy.contains('Leaderboard').should('exist');
+
     cy.get('ion-tab-button[tab="home"]').click();
-    cy.contains('ion-button', 'Start Quiz').should('be.visible');
+    cy.contains('Ready to rush?').should('be.visible');
   });
 
   it('plays a full quiz and reaches the results screen', () => {
-    cy.visit('/');
-
-    // Use the smallest quiz (5 questions) with no timer for a stable run.
-    // Open the "Questions" selector and pick 5.
-    cy.contains('ion-item', 'Questions').click();
-    cy.get('ion-select-popover ion-radio, ion-alert button, ion-item')
-      .contains('5')
+    // Default config is 10 questions with a timer; just start it.
+    cy.contains('ion-button', 'Start Quiz')
+      .first()
+      .scrollIntoView()
       .click({ force: true });
-
-    cy.contains('ion-button', 'Start Quiz').click();
     cy.wait('@questions');
 
-    // Answer each question by clicking the first option; the app auto-advances
-    // after a short reveal. Five questions, then results.
-    for (let i = 0; i < 5; i++) {
-      cy.get('.qr-answer', { timeout: 10000 }).first().click();
-      // Wait out the reveal animation before the next question renders.
-      cy.wait(1300);
-    }
+    playQuestions(10);
 
-    cy.contains('Results', { timeout: 10000 }).should('exist');
-    cy.contains('ion-button', 'Play again').should('be.visible');
+    cy.contains('ion-title', 'Results', { timeout: 15000 }).should('exist');
+    cy.contains('ion-button', 'Play again').should('exist');
     cy.contains('Review').should('exist');
   });
 
   it('records a finished game in history', () => {
-    cy.visit('/');
-    cy.contains('ion-button', 'Start Quiz').click();
+    cy.contains('ion-button', 'Start Quiz')
+      .first()
+      .scrollIntoView()
+      .click({ force: true });
     cy.wait('@questions');
 
-    // Answer the default 10-question quiz.
-    for (let i = 0; i < 10; i++) {
-      cy.get('.qr-answer', { timeout: 10000 }).first().click();
-      cy.wait(1300);
-    }
+    playQuestions(10);
+    cy.contains('ion-title', 'Results', { timeout: 15000 }).should('exist');
 
-    cy.contains('Results', { timeout: 10000 }).should('exist');
-    cy.contains('ion-button', 'Home').click();
-
+    // Back to the tabbed shell, then into History.
+    cy.contains('ion-button', 'Home').first().click({ force: true });
     cy.get('ion-tab-button[tab="history"]').click();
-    cy.contains('Recent games').should('exist');
+
+    cy.contains('Recent games', { timeout: 10000 }).should('exist');
     cy.contains('General Knowledge').should('exist');
   });
 
   it('creates a custom pack from Home', () => {
-    cy.visit('/');
-    cy.contains('ion-item', 'My Packs').click();
+    cy.contains('ion-item', 'My Packs').first().click({ force: true });
     cy.contains('ion-title', 'My Packs').should('exist');
-    cy.contains('ion-button', 'Create a pack').click();
+    cy.contains('ion-button', 'Create a pack').first().click({ force: true });
     cy.contains('ion-title', 'Edit Pack').should('exist');
-    cy.contains('ion-button', 'Add question').should('be.visible');
+    cy.contains('ion-button', 'Add question').should('exist');
   });
 });

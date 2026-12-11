@@ -1,0 +1,34 @@
+.qr-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.qr-logo-mark {
+  flex: 0 0 auto;
+  display: block;
+}
+
+.qr-logo-card {
+  fill: var(--ion-color-primary);
+}
+
+.qr-logo-bolt {
+  fill: #ffffff;
+}
+
+.qr-logo-dot {
+  fill: var(--ion-color-secondary);
+}
+
+.qr-logo-word {
+  font-family: var(--qr-font-display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+  color: var(--ion-text-color, #16161d);
+}
+
+.qr-logo-word-accent {
+  color: var(--ion-color-secondary);
+}

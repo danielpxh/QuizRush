@@ -119,8 +119,8 @@ const Leaderboard: React.FC = () => {
             {!loading && !error && entries.length === 0 && (
               <div className="qr-lb-empty">
                 <IonIcon icon={trophyOutline} />
-                <h2>No scores yet</h2>
-                <p>Be the first to make the board.</p>
+                <h2>Empty board</h2>
+                <p>No scores here yet — play a round and claim the top spot.</p>
               </div>
             )}
 

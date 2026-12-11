@@ -10,7 +10,10 @@ import { User } from '../users/user.entity.js';
 
 /** A single finished-quiz result submitted by a user. */
 @Entity('scores')
-@Index(['createdAt'])
+// Serves findForUser (WHERE user_id ORDER BY created_at DESC).
+@Index(['user', 'createdAt'])
+// Serves the leaderboard aggregate (mode filter + weekly created_at window).
+@Index(['mode', 'createdAt'])
 export class Score {
   @PrimaryGeneratedColumn('uuid')
   id!: string;

@@ -18,8 +18,9 @@ import {
   IonTitle,
   IonToolbar,
 } from '@ionic/react';
-import { logOutOutline, personCircleOutline } from 'ionicons/icons';
+import { cloudOfflineOutline, logOutOutline } from 'ionicons/icons';
 import { useState } from 'react';
+import Logo from '../components/Logo';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../services/backend';
 import './Account.css';
@@ -46,7 +47,9 @@ const Account: React.FC = () => {
       }
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : 'Something went wrong. Try again.',
+        err instanceof ApiError
+          ? err.message
+          : "That didn't go through. Give it another try.",
       );
     } finally {
       setBusy(false);
@@ -58,6 +61,8 @@ const Account: React.FC = () => {
     password.length >= 8 &&
     (mode === 'login' || displayName.trim().length >= 3);
 
+  const initial = user?.displayName?.charAt(0).toUpperCase() ?? '?';
+
   return (
     <IonPage>
       <IonHeader>
@@ -68,25 +73,28 @@ const Account: React.FC = () => {
           <IonTitle>Account</IonTitle>
         </IonToolbar>
       </IonHeader>
-      <IonContent fullscreen className="ion-padding">
+      <IonContent fullscreen>
         {!backendEnabled ? (
-          <div className="qr-account-info">
-            <IonIcon icon={personCircleOutline} />
-            <h2>Online play is off</h2>
+          <div className="qr-account-state">
+            <IonIcon icon={cloudOfflineOutline} className="qr-account-state-icon" />
+            <h2>Playing offline</h2>
             <p>
-              Accounts and the global leaderboard need the QuizRush API. Set{' '}
-              <code>VITE_API_BASE_URL</code> and restart the app.
+              Sign-in and the global leaderboard need the QuizRush server. Point{' '}
+              <code>VITE_API_BASE_URL</code> at it and restart to switch online
+              play on.
             </p>
           </div>
         ) : user ? (
-          <div className="qr-account-info">
-            <IonIcon icon={personCircleOutline} className="qr-account-avatar" />
-            <h2>{user.displayName}</h2>
-            <IonNote>{user.email}</IonNote>
+          <div className="qr-account-profile">
+            <div className="qr-account-avatar" aria-hidden="true">
+              {initial}
+            </div>
+            <h2 className="qr-account-name">{user.displayName}</h2>
+            <IonNote className="qr-account-email">{user.email}</IonNote>
             <IonButton
               expand="block"
-              color="medium"
               fill="outline"
+              color="medium"
               className="qr-account-logout"
               onClick={() => void logout()}
             >
@@ -95,23 +103,37 @@ const Account: React.FC = () => {
             </IonButton>
           </div>
         ) : (
-          <>
-            <IonSegment
-              value={mode}
-              onIonChange={(e) => {
-                setMode(e.detail.value as Mode);
-                setError(null);
-              }}
-            >
-              <IonSegmentButton value="login">
-                <IonLabel>Sign in</IonLabel>
-              </IonSegmentButton>
-              <IonSegmentButton value="register">
-                <IonLabel>Create account</IonLabel>
-              </IonSegmentButton>
-            </IonSegment>
+          <div className="qr-auth">
+            <div className="qr-auth-head">
+              <Logo size={52} />
+              <h1 className="qr-auth-title">
+                {mode === 'login' ? 'Welcome back' : 'Join the race'}
+              </h1>
+              <p className="qr-auth-sub">
+                {mode === 'login'
+                  ? 'Sign in to pick up your streak and scores.'
+                  : 'Grab a name, save your scores, and climb the board.'}
+              </p>
+            </div>
 
-            <IonList inset>
+            <div className="qr-auth-segment">
+              <IonSegment
+                value={mode}
+                onIonChange={(e) => {
+                  setMode(e.detail.value as Mode);
+                  setError(null);
+                }}
+              >
+                <IonSegmentButton value="login">
+                  <IonLabel>Sign in</IonLabel>
+                </IonSegmentButton>
+                <IonSegmentButton value="register">
+                  <IonLabel>Create account</IonLabel>
+                </IonSegmentButton>
+              </IonSegment>
+            </div>
+
+            <IonList inset className="qr-auth-fields">
               <IonItem>
                 <IonInput
                   label="Email"
@@ -148,32 +170,35 @@ const Account: React.FC = () => {
             </IonList>
 
             {mode === 'register' && (
-              <IonNote className="qr-account-hint">
-                Display name: 3+ characters. Password: 8+ characters.
+              <IonNote className="qr-auth-hint">
+                Pick a display name of 3 or more characters and a password of at
+                least 8.
               </IonNote>
             )}
 
             {error && (
-              <IonText color="danger" className="qr-account-error">
+              <IonText color="danger" className="qr-auth-error">
                 {error}
               </IonText>
             )}
 
-            <IonButton
-              expand="block"
-              className="qr-account-submit"
-              disabled={!canSubmit || busy}
-              onClick={() => void submit()}
-            >
-              {busy ? (
-                <IonSpinner name="crescent" />
-              ) : mode === 'login' ? (
-                'Sign in'
-              ) : (
-                'Create account'
-              )}
-            </IonButton>
-          </>
+            <div className="qr-auth-submit">
+              <IonButton
+                expand="block"
+                size="large"
+                disabled={!canSubmit || busy}
+                onClick={() => void submit()}
+              >
+                {busy ? (
+                  <IonSpinner name="crescent" />
+                ) : mode === 'login' ? (
+                  'Sign in'
+                ) : (
+                  'Create account'
+                )}
+              </IonButton>
+            </div>
+          </div>
         )}
       </IonContent>
     </IonPage>

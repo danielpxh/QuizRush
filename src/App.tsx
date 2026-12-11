@@ -60,7 +60,14 @@ import '@ionic/react/css/palettes/dark.class.css';
 /* Theme variables */
 import './theme/variables.css';
 
-setupIonicReact();
+// Disable Ionic's page/animation transitions when running under Cypress so the
+// DOM settles instantly (avoids element-detached races in e2e tests). Detected
+// via a localStorage flag the test sets before the app loads.
+const underTest =
+  typeof window !== 'undefined' &&
+  window.localStorage?.getItem('qr-e2e') === '1';
+
+setupIonicReact({ animated: !underTest });
 
 /** The tabbed sections of the app. */
 const Tabs: React.FC = () => {
@@ -80,7 +87,7 @@ const Tabs: React.FC = () => {
       <Route exact path="/settings">
         <Settings />
       </Route>
-      <Route exact path="/tabs">
+      <Route exact path="/">
         <Redirect to="/home" />
       </Route>
     </IonRouterOutlet>
@@ -116,7 +123,8 @@ const App: React.FC = () => (
         <IonReactRouter>
           <Suspense fallback={<RouteFallback />}>
             <IonRouterOutlet>
-              {/* Full-screen routes (no tab bar) */}
+              {/* Full-screen routes (no tab bar). These are `exact` and come
+                  FIRST so the outlet matches them before the tabs fallback. */}
               <Route exact path="/quiz">
                 <Quiz />
               </Route>
@@ -132,21 +140,12 @@ const App: React.FC = () => (
               <Route exact path="/packs/:id">
                 <PackEditor />
               </Route>
-              {/* Tabbed app shell */}
-              <Route path="/home">
+              {/* Tabbed app shell. A SINGLE non-exact route (placed last)
+                  renders one Tabs instance; its inner IonRouterOutlet owns the
+                  tab pages and the "/" -> "/home" redirect. This is the
+                  canonical Ionic pattern and guarantees exactly one IonTabs. */}
+              <Route path="/">
                 <Tabs />
-              </Route>
-              <Route path="/leaderboard">
-                <Tabs />
-              </Route>
-              <Route path="/history">
-                <Tabs />
-              </Route>
-              <Route path="/settings">
-                <Tabs />
-              </Route>
-              <Route exact path="/">
-                <Redirect to="/home" />
               </Route>
             </IonRouterOutlet>
           </Suspense>
