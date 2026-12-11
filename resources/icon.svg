@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- QuizRush app icon: flat, no gradient. Indigo field, white quiz card with
+       a bolt knocked out, coral answer-dot. -->
+  <rect width="1024" height="1024" rx="224" fill="#4f46e5"/>
+  <rect x="236" y="236" width="552" height="552" rx="120" fill="#ffffff"/>
+  <path fill="#4f46e5" d="M560 330 L404 560 h104 l-30 134 156 -222 h-104 z"/>
+  <circle cx="690" cy="360" r="46" fill="#f05a3f"/>
+</svg>

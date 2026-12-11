@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2732" height="2732" viewBox="0 0 2732 2732">
+  <!-- Splash: brand field with the centered quiz-card mark. Flat, no gradient. -->
+  <rect width="2732" height="2732" fill="#4f46e5"/>
+  <g transform="translate(1166 1086)">
+    <rect x="0" y="0" width="400" height="400" rx="88" fill="#ffffff"/>
+    <path fill="#4f46e5" d="M236 56 L122 224 h76 l-22 98 114 -162 h-76 z"/>
+    <circle cx="330" cy="86" r="34" fill="#f05a3f"/>
+  </g>
+</svg>

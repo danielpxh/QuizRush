@@ -22,13 +22,20 @@ import { QuizProvider } from './context/QuizContext';
 import { AuthProvider } from './context/AuthContext';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 
-/* Pages are code-split so each route loads its own chunk on demand. */
-const Home = lazy(() => import('./pages/Home'));
-const History = lazy(() => import('./pages/History'));
-const Settings = lazy(() => import('./pages/Settings'));
+/* The tab shell and its four tab pages are imported eagerly so the inner
+   IonRouterOutlet's route structure exists on the first commit. Lazy-loading
+   them behind a shared Suspense caused deep links (e.g. /history) to render
+   blank until a manual refresh, because the suspending subtree aborted the
+   outlet's initial route match. */
+import Home from './pages/Home';
+import History from './pages/History';
+import Settings from './pages/Settings';
+import Leaderboard from './pages/Leaderboard';
+
+/* The heavier full-screen pages stay code-split — they're only reached by an
+   explicit navigation, never as the very first deep-link paint of a tab. */
 const Quiz = lazy(() => import('./pages/Quiz'));
 const Results = lazy(() => import('./pages/Results'));
-const Leaderboard = lazy(() => import('./pages/Leaderboard'));
 const Account = lazy(() => import('./pages/Account'));
 const Packs = lazy(() => import('./pages/Packs'));
 const PackEditor = lazy(() => import('./pages/PackEditor'));
@@ -121,34 +128,45 @@ const App: React.FC = () => (
       <QuizProvider>
         <I18nProvider>
         <IonReactRouter>
-          <Suspense fallback={<RouteFallback />}>
-            <IonRouterOutlet>
-              {/* Full-screen routes (no tab bar). These are `exact` and come
-                  FIRST so the outlet matches them before the tabs fallback. */}
-              <Route exact path="/quiz">
+          <IonRouterOutlet>
+            {/* Full-screen routes (no tab bar). These are `exact` and come
+                FIRST so the outlet matches them before the tabs fallback.
+                Each lazy page gets its own Suspense so a suspending leaf never
+                aborts the outlet's route match for other paths. */}
+            <Route exact path="/quiz">
+              <Suspense fallback={<RouteFallback />}>
                 <Quiz />
-              </Route>
-              <Route exact path="/results">
+              </Suspense>
+            </Route>
+            <Route exact path="/results">
+              <Suspense fallback={<RouteFallback />}>
                 <Results />
-              </Route>
-              <Route exact path="/account">
+              </Suspense>
+            </Route>
+            <Route exact path="/account">
+              <Suspense fallback={<RouteFallback />}>
                 <Account />
-              </Route>
-              <Route exact path="/packs">
+              </Suspense>
+            </Route>
+            <Route exact path="/packs">
+              <Suspense fallback={<RouteFallback />}>
                 <Packs />
-              </Route>
-              <Route exact path="/packs/:id">
+              </Suspense>
+            </Route>
+            <Route exact path="/packs/:id">
+              <Suspense fallback={<RouteFallback />}>
                 <PackEditor />
-              </Route>
-              {/* Tabbed app shell. A SINGLE non-exact route (placed last)
-                  renders one Tabs instance; its inner IonRouterOutlet owns the
-                  tab pages and the "/" -> "/home" redirect. This is the
-                  canonical Ionic pattern and guarantees exactly one IonTabs. */}
-              <Route path="/">
-                <Tabs />
-              </Route>
-            </IonRouterOutlet>
-          </Suspense>
+              </Suspense>
+            </Route>
+            {/* Tabbed app shell. A SINGLE non-exact route (placed last)
+                renders one Tabs instance; its inner IonRouterOutlet owns the
+                tab pages and the "/" -> "/home" redirect. The shell and its
+                tab pages are eagerly imported, so the inner outlet resolves
+                deep links on the first paint (no blank-until-refresh). */}
+            <Route path="/">
+              <Tabs />
+            </Route>
+          </IonRouterOutlet>
         </IonReactRouter>
         </I18nProvider>
       </QuizProvider>
