@@ -31,11 +31,13 @@
   flex-direction: column;
   align-items: center;
   padding: 14px 6px;
-  border-radius: 14px;
-  background: var(--ion-color-step-50, rgba(0, 0, 0, 0.04));
+  border-radius: var(--qr-radius);
+  background: var(--qr-surface);
+  border: 1px solid var(--qr-border);
 }
 
 .qr-hsum-tile strong {
+  font-family: var(--qr-font-display);
   font-size: 1.25rem;
   font-variant-numeric: tabular-nums;
 }
@@ -78,8 +80,9 @@
   flex-direction: column;
   gap: 2px;
   padding: 14px;
-  border-radius: 14px;
-  background: var(--ion-color-step-50, rgba(0, 0, 0, 0.04));
+  border-radius: var(--qr-radius);
+  background: var(--qr-surface);
+  border: 1px solid var(--qr-border);
   transition: opacity 0.2s ease;
 }
 
@@ -89,6 +92,7 @@
 
 .qr-ach--on {
   background: rgba(var(--ion-color-primary-rgb), 0.12);
+  border-color: rgba(var(--ion-color-primary-rgb), 0.3);
 }
 
 .qr-ach-icon {

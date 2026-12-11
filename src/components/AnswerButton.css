@@ -8,10 +8,11 @@
   text-align: left;
   padding: 16px 16px;
   margin: 0;
-  border: 2px solid var(--ion-color-step-150, #e0e0e0);
-  border-radius: 14px;
-  background: var(--ion-card-background, var(--ion-color-step-50, #fff));
+  border: 2px solid var(--qr-border);
+  border-radius: var(--qr-radius);
+  background: var(--qr-surface);
   color: var(--ion-text-color, #000);
+  font-family: var(--ion-font-family);
   font-size: 1rem;
   font-weight: 500;
   cursor: pointer;
@@ -33,9 +34,10 @@
   justify-content: center;
   width: 30px;
   height: 30px;
-  border-radius: 50%;
+  border-radius: 9px;
   background: var(--ion-color-primary);
   color: var(--ion-color-primary-contrast);
+  font-family: var(--qr-font-display);
   font-weight: 700;
   font-size: 0.9rem;
 }

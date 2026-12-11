@@ -17,17 +17,18 @@ import {
 import {
   chevronForwardOutline,
   colorPaletteOutline,
-  informationCircleOutline,
   languageOutline,
   personCircleOutline,
   pulseOutline,
   volumeHighOutline
 } from 'ionicons/icons';
+import Logo from '../components/Logo';
 import { useQuiz } from '../context/QuizContext';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { LOCALES } from '../i18n/translations';
 import type { Settings as SettingsType } from '../types/quiz';
+import './Settings.css';
 
 const Settings: React.FC = () => {
   const { settings, updateSettings } = useQuiz();
@@ -137,15 +138,10 @@ const Settings: React.FC = () => {
           </IonItem>
         </IonList>
 
-        <IonList inset>
-          <IonItem lines="none">
-            <IonIcon slot="start" icon={informationCircleOutline} />
-            <IonLabel>
-              <h2>QuizRush</h2>
-              <IonNote>Version 1.2.0 · Questions by Open Trivia DB</IonNote>
-            </IonLabel>
-          </IonItem>
-        </IonList>
+        <div className="qr-settings-about">
+          <Logo size={34} />
+          <IonNote>Version 1.2.0 · Trivia by the Open Trivia DB</IonNote>
+        </div>
       </IonContent>
     </IonPage>
   );

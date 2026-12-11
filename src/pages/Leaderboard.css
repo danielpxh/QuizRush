@@ -30,15 +30,17 @@
 }
 
 .qr-lb-empty code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.85em;
-  background: var(--ion-color-step-100, rgba(0, 0, 0, 0.06));
-  padding: 1px 5px;
-  border-radius: 4px;
+  background: var(--qr-surface);
+  padding: 1px 6px;
+  border-radius: 6px;
 }
 
 .qr-lb-rank {
   min-width: 28px;
   text-align: center;
+  font-family: var(--qr-font-display);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

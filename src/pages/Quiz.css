@@ -31,8 +31,9 @@
 .qr-question-card {
   margin: 16px;
   padding: 20px;
-  border-radius: 18px;
-  background: var(--ion-color-step-50, rgba(0, 0, 0, 0.04));
+  border-radius: var(--qr-radius);
+  background: var(--qr-surface);
+  border: 1px solid var(--qr-border);
 }
 
 .qr-question-meta {

@@ -1,0 +1,12 @@
+.qr-settings-about {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 20px 36px;
+  text-align: center;
+}
+
+.qr-settings-about ion-note {
+  font-size: 0.8rem;
+}
