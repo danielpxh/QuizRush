@@ -174,11 +174,6 @@ export interface BackendQuestion {
   incorrectAnswers: string[];
 }
 
-/**
- * Fetch questions from the QuizRush backend database.
- * Falls back gracefully (throws ApiError) if the backend is not configured or
- * returns an error, so the caller can fall through to OpenTDB / local bank.
- */
 export function fetchQuestionsFromBackend(
   amount: number,
   categoryId: number,
@@ -192,4 +187,24 @@ export function fetchQuestionsFromBackend(
     type,
   });
   return request<BackendQuestion[]>(`/questions?${params.toString()}`);
+}
+
+// --- Profile update ---
+
+export interface UpdateProfilePayload {
+  displayName?: string;
+  email?: string;
+  currentPassword?: string;
+  newPassword?: string;
+}
+
+export function updateProfile(
+  token: string,
+  payload: UpdateProfilePayload,
+): Promise<AuthResponse> {
+  return request<AuthResponse>('/auth/me', {
+    method: 'PATCH',
+    body: payload,
+    token,
+  });
 }

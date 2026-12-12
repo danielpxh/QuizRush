@@ -94,13 +94,16 @@ const Quiz: React.FC = () => {
 
   useEffect(() => () => clearTimeout(advanceTimer.current), []);
 
-  // On a cold/direct load of /quiz no quiz has been started, so there are no
-  // questions. Send the user home via the Ionic router (a bare <Redirect> in
-  // the outer outlet can't resolve /home, which is owned by the tab outlet,
-  // and leaves the content area blank under the tab bar).
+  // Track when we've already initiated navigation so the noQuiz effect
+  // doesn't fire a second push and confuse the Ionic router stack.
+  const navigatingAway = useRef(false);
+
   const noQuiz = total === 0 && !finished;
   useEffect(() => {
-    if (noQuiz) router.push('/tabs/home', 'back', 'replace');
+    if (noQuiz && !navigatingAway.current) {
+      navigatingAway.current = true;
+      router.push('/tabs/home', 'back', 'replace');
+    }
   }, [noQuiz, router]);
 
   const commitAnswer = (choice: string | null) => {
@@ -116,6 +119,7 @@ const Quiz: React.FC = () => {
 
   const quit = () => {
     clearTimeout(advanceTimer.current);
+    navigatingAway.current = true;
     resetGame();
     router.push('/tabs/home', 'back', 'replace');
   };

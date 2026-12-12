@@ -162,3 +162,25 @@
   text-align: right;
   transition: color 0.25s ease;
 }
+
+/* --- Eye toggle button (password visibility) --- */
+.qr-eye-btn {
+  --padding-start: 8px;
+  --padding-end: 8px;
+}
+
+.qr-eye-icon {
+  font-size: 1.35rem;
+}
+
+/* --- Remember me checkbox --- */
+.qr-remember {
+  padding: 10px 20px 0;
+  display: flex;
+  align-items: center;
+}
+
+.qr-remember ion-checkbox {
+  --size: 18px;
+  font-size: 0.9rem;
+}

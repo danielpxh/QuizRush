@@ -8,9 +8,11 @@ import React, {
 } from 'react';
 import {
   type AuthUser,
+  type UpdateProfilePayload,
   isBackendConfigured,
   login as apiLogin,
   register as apiRegister,
+  updateProfile as apiUpdateProfile,
   submitScore,
   toScorePayload,
 } from '../services/backend';
@@ -18,20 +20,14 @@ import { clearAuth, loadAuth, saveAuth } from '../services/storage';
 import type { QuizResult } from '../types/quiz';
 
 interface AuthContextValue {
-  /** Whether a backend URL is configured at all. */
   backendEnabled: boolean;
-  /** The signed-in user, or null when signed out. */
   user: AuthUser | null;
-  /** True while the stored session is being restored on startup. */
   initializing: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (
-    email: string,
-    displayName: string,
-    password: string,
-  ) => Promise<void>;
+  token: string | null;
+  login: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
+  register: (email: string, displayName: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
-  /** Push a finished quiz to the backend if signed in. Best-effort. */
+  updateProfile: (payload: UpdateProfilePayload) => Promise<void>;
   syncResult: (result: QuizResult) => Promise<void>;
 }
 
@@ -59,9 +55,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     })();
   }, [backendEnabled]);
 
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string, rememberMe = true) => {
     const res = await apiLogin({ email, password });
-    await saveAuth(res);
+    if (rememberMe) await saveAuth(res);
     setUser(res.user);
     setToken(res.accessToken);
   }, []);
@@ -82,6 +78,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     setToken(null);
   }, []);
 
+  const updateProfile = useCallback(
+    async (payload: UpdateProfilePayload) => {
+      if (!token) throw new Error('Not signed in');
+      const res = await apiUpdateProfile(token, payload);
+      await saveAuth(res);
+      setUser(res.user);
+      setToken(res.accessToken);
+    },
+    [token],
+  );
+
   const syncResult = useCallback(
     async (result: QuizResult) => {
       // Only standard/daily results are worth syncing; practice is local-only.
@@ -100,12 +107,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       backendEnabled,
       user,
       initializing,
+      token,
       login,
       register,
       logout,
+      updateProfile,
       syncResult,
     }),
-    [backendEnabled, user, initializing, login, register, logout, syncResult],
+    [backendEnabled, user, initializing, token, login, register, logout, updateProfile, syncResult],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

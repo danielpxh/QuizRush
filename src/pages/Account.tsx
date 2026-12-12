@@ -2,12 +2,14 @@ import {
   IonBackButton,
   IonButton,
   IonButtons,
+  IonCheckbox,
   IonContent,
   IonHeader,
   IonIcon,
   IonInput,
   IonItem,
   IonList,
+  IonListHeader,
   IonNote,
   IonPage,
   IonSegment,
@@ -17,8 +19,18 @@ import {
   IonText,
   IonTitle,
   IonToolbar,
+  IonToast,
 } from '@ionic/react';
-import { cloudOfflineOutline, eyeOffOutline, eyeOutline, logOutOutline } from 'ionicons/icons';
+import {
+  cloudOfflineOutline,
+  createOutline,
+  eyeOffOutline,
+  eyeOutline,
+  logOutOutline,
+  personOutline,
+  mailOutline,
+  lockClosedOutline,
+} from 'ionicons/icons';
 import { useState } from 'react';
 import Logo from '../components/Logo';
 import { useAuth } from '../context/AuthContext';
@@ -26,8 +38,8 @@ import { ApiError } from '../services/backend';
 import './Account.css';
 
 type Mode = 'login' | 'register';
+type EditField = 'displayName' | 'email' | 'password' | null;
 
-/** 0–4 password strength score (zxcvbn-style but lightweight). */
 function passwordStrength(pw: string): number {
   if (pw.length < 6) return 0;
   let score = 0;
@@ -42,15 +54,40 @@ function passwordStrength(pw: string): number {
 const STRENGTH_LABEL = ['Too short', 'Weak', 'Fair', 'Good', 'Strong'];
 const STRENGTH_COLOR = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#16a34a'];
 
+const EyeToggle: React.FC<{ show: boolean; onToggle: () => void }> = ({ show, onToggle }) => (
+  <IonButton
+    slot="end"
+    fill="clear"
+    className="qr-eye-btn"
+    aria-label={show ? 'Hide password' : 'Show password'}
+    onClick={onToggle}
+  >
+    <IonIcon icon={show ? eyeOffOutline : eyeOutline} className="qr-eye-icon" />
+  </IonButton>
+);
+
 const Account: React.FC = () => {
-  const { backendEnabled, user, initializing, login, register, logout } = useAuth();
+  const { backendEnabled, user, initializing, login, register, logout, updateProfile } = useAuth();
+
+  // --- Auth form state ---
   const [mode, setMode] = useState<Mode>('login');
   const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // --- Profile edit state ---
+  const [editing, setEditing] = useState<EditField>(null);
+  const [editValue, setEditValue] = useState('');
+  const [editCurrent, setEditCurrent] = useState('');
+  const [showEditPw, setShowEditPw] = useState(false);
+  const [showCurrentPw, setShowCurrentPw] = useState(false);
+  const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
   const strength = passwordStrength(password);
 
@@ -59,16 +96,12 @@ const Account: React.FC = () => {
     setBusy(true);
     try {
       if (mode === 'login') {
-        await login(email.trim(), password);
+        await login(email.trim(), password, rememberMe);
       } else {
         await register(email.trim(), displayName.trim(), password);
       }
     } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "That didn't go through. Give it another try.",
-      );
+      setError(err instanceof ApiError ? err.message : "That didn't go through. Try again.");
     } finally {
       setBusy(false);
     }
@@ -78,6 +111,49 @@ const Account: React.FC = () => {
     email.trim().length > 0 &&
     password.length >= 8 &&
     (mode === 'login' || displayName.trim().length >= 3);
+
+  const openEdit = (field: EditField) => {
+    setEditing(field);
+    setEditValue(field === 'displayName' ? (user?.displayName ?? '') : '');
+    setEditCurrent('');
+    setEditError(null);
+    setShowEditPw(false);
+    setShowCurrentPw(false);
+  };
+
+  const saveEdit = async () => {
+    if (!editing) return;
+    setEditBusy(true);
+    setEditError(null);
+    try {
+      const payload =
+        editing === 'displayName'
+          ? { displayName: editValue.trim() }
+          : editing === 'email'
+          ? { email: editValue.trim(), currentPassword: editCurrent }
+          : { newPassword: editValue, currentPassword: editCurrent };
+      await updateProfile(payload);
+      setToast(
+        editing === 'displayName'
+          ? 'Display name updated'
+          : editing === 'email'
+          ? 'Email updated'
+          : 'Password updated',
+      );
+      setEditing(null);
+    } catch (err) {
+      setEditError(err instanceof ApiError ? err.message : 'Update failed. Try again.');
+    } finally {
+      setEditBusy(false);
+    }
+  };
+
+  const canSaveEdit = () => {
+    if (!editing) return false;
+    if (editing === 'displayName') return editValue.trim().length >= 3;
+    if (editing === 'email') return editValue.trim().length > 0 && editCurrent.length >= 8;
+    return editValue.length >= 8 && editCurrent.length >= 8;
+  };
 
   const initial = user?.displayName?.charAt(0).toUpperCase() ?? '?';
 
@@ -89,41 +165,159 @@ const Account: React.FC = () => {
             <IonBackButton defaultHref="/tabs/settings" />
           </IonButtons>
           <IonTitle>Account</IonTitle>
+          {user && editing && (
+            <IonButtons slot="end">
+              <IonButton onClick={() => setEditing(null)} color="medium">Cancel</IonButton>
+            </IonButtons>
+          )}
         </IonToolbar>
       </IonHeader>
 
       <IonContent fullscreen>
         {initializing ? (
-          <div className="qr-account-state">
-            <IonSpinner name="crescent" />
-          </div>
+          <div className="qr-account-state"><IonSpinner name="crescent" /></div>
+
         ) : !backendEnabled ? (
           <div className="qr-account-state">
             <IonIcon icon={cloudOfflineOutline} className="qr-account-state-icon" />
             <h2>Playing offline</h2>
             <p>
-              Sign-in and the global leaderboard need the QuizRush server. Point{' '}
-              <code>VITE_API_BASE_URL</code> at it and restart to enable online
-              play.
+              Sign-in needs the QuizRush server. Set{' '}
+              <code>VITE_API_BASE_URL</code> and restart.
             </p>
           </div>
+
         ) : user ? (
-          <div className="qr-account-profile">
-            <div className="qr-account-avatar" aria-hidden="true">{initial}</div>
-            <h2 className="qr-account-name">{user.displayName}</h2>
-            <IonNote className="qr-account-email">{user.email}</IonNote>
-            <IonButton
-              expand="block"
-              fill="outline"
-              color="medium"
-              className="qr-account-logout"
-              onClick={() => void logout()}
-            >
-              <IonIcon slot="start" icon={logOutOutline} />
-              Sign out
-            </IonButton>
-          </div>
+          <>
+            {/* Avatar + name */}
+            <div className="qr-account-profile">
+              <div className="qr-account-avatar" aria-hidden="true">{initial}</div>
+              <h2 className="qr-account-name">{user.displayName}</h2>
+              <IonNote className="qr-account-email">{user.email}</IonNote>
+            </div>
+
+            {/* Profile edit section */}
+            {editing === null ? (
+              <>
+                <IonList inset>
+                  <IonListHeader><IonLabel>Edit profile</IonLabel></IonListHeader>
+                  <IonItem button detail onClick={() => openEdit('displayName')}>
+                    <IonIcon slot="start" icon={personOutline} color="primary" />
+                    <IonLabel>
+                      <h3>Display name</h3>
+                      <p>{user.displayName}</p>
+                    </IonLabel>
+                    <IonIcon slot="end" icon={createOutline} color="medium" />
+                  </IonItem>
+                  <IonItem button detail onClick={() => openEdit('email')}>
+                    <IonIcon slot="start" icon={mailOutline} color="primary" />
+                    <IonLabel>
+                      <h3>Email</h3>
+                      <p>{user.email}</p>
+                    </IonLabel>
+                    <IonIcon slot="end" icon={createOutline} color="medium" />
+                  </IonItem>
+                  <IonItem button detail onClick={() => openEdit('password')}>
+                    <IonIcon slot="start" icon={lockClosedOutline} color="primary" />
+                    <IonLabel><h3>Password</h3><p>••••••••</p></IonLabel>
+                    <IonIcon slot="end" icon={createOutline} color="medium" />
+                  </IonItem>
+                </IonList>
+
+                <div className="qr-auth-submit">
+                  <IonButton
+                    expand="block" fill="outline" color="medium"
+                    onClick={() => void logout()}
+                  >
+                    <IonIcon slot="start" icon={logOutOutline} />
+                    Sign out
+                  </IonButton>
+                </div>
+              </>
+            ) : (
+              <div className="qr-auth">
+                <IonList inset className="qr-auth-fields">
+                  {editing === 'displayName' && (
+                    <IonItem>
+                      <IonInput
+                        label="New display name"
+                        labelPlacement="floating"
+                        value={editValue}
+                        onIonInput={(e) => setEditValue(e.detail.value ?? '')}
+                      />
+                    </IonItem>
+                  )}
+                  {editing === 'email' && (
+                    <IonItem>
+                      <IonInput
+                        label="New email"
+                        labelPlacement="floating"
+                        type="email"
+                        value={editValue}
+                        onIonInput={(e) => setEditValue(e.detail.value ?? '')}
+                      />
+                    </IonItem>
+                  )}
+                  {editing === 'password' && (
+                    <IonItem>
+                      <IonInput
+                        label="New password"
+                        labelPlacement="floating"
+                        type={showEditPw ? 'text' : 'password'}
+                        value={editValue}
+                        onIonInput={(e) => setEditValue(e.detail.value ?? '')}
+                      />
+                      <EyeToggle show={showEditPw} onToggle={() => setShowEditPw(v => !v)} />
+                    </IonItem>
+                  )}
+                  {(editing === 'email' || editing === 'password') && (
+                    <IonItem>
+                      <IonInput
+                        label="Current password"
+                        labelPlacement="floating"
+                        type={showCurrentPw ? 'text' : 'password'}
+                        value={editCurrent}
+                        onIonInput={(e) => setEditCurrent(e.detail.value ?? '')}
+                      />
+                      <EyeToggle show={showCurrentPw} onToggle={() => setShowCurrentPw(v => !v)} />
+                    </IonItem>
+                  )}
+                </IonList>
+
+                {editing === 'password' && editValue.length > 0 && (
+                  <div className="qr-strength">
+                    <div className="qr-strength-bar">
+                      {[0, 1, 2, 3].map((i) => (
+                        <div key={i} className="qr-strength-segment"
+                          style={{ background: i < passwordStrength(editValue) ? STRENGTH_COLOR[passwordStrength(editValue)] : undefined }} />
+                      ))}
+                    </div>
+                    <span className="qr-strength-label"
+                      style={{ color: STRENGTH_COLOR[passwordStrength(editValue)] }}>
+                      {STRENGTH_LABEL[passwordStrength(editValue)]}
+                    </span>
+                  </div>
+                )}
+
+                {editError && (
+                  <IonText color="danger" className="qr-auth-error">{editError}</IonText>
+                )}
+
+                <div className="qr-auth-submit">
+                  <IonButton
+                    expand="block" size="large"
+                    disabled={!canSaveEdit() || editBusy}
+                    onClick={() => void saveEdit()}
+                  >
+                    {editBusy ? <IonSpinner name="crescent" /> : 'Save changes'}
+                  </IonButton>
+                </div>
+              </div>
+            )}
+          </>
+
         ) : (
+          /* ---- Sign-in / Register form ---- */
           <div className="qr-auth">
             <div className="qr-auth-head">
               <Logo size={52} />
@@ -138,121 +332,95 @@ const Account: React.FC = () => {
             </div>
 
             <div className="qr-auth-segment">
-              <IonSegment
-                value={mode}
-                onIonChange={(e) => {
-                  setMode(e.detail.value as Mode);
-                  setError(null);
-                }}
-              >
-                <IonSegmentButton value="login">
-                  <IonLabel>Sign in</IonLabel>
-                </IonSegmentButton>
-                <IonSegmentButton value="register">
-                  <IonLabel>Register</IonLabel>
-                </IonSegmentButton>
+              <IonSegment value={mode}
+                onIonChange={(e) => { setMode(e.detail.value as Mode); setError(null); }}>
+                <IonSegmentButton value="login"><IonLabel>Sign in</IonLabel></IonSegmentButton>
+                <IonSegmentButton value="register"><IonLabel>Register</IonLabel></IonSegmentButton>
               </IonSegment>
             </div>
 
             <IonList inset className="qr-auth-fields">
               <IonItem>
                 <IonInput
-                  label="Email"
-                  labelPlacement="floating"
-                  type="email"
-                  inputmode="email"
-                  autocomplete="email"
-                  value={email}
-                  onIonInput={(e) => setEmail(e.detail.value ?? '')}
+                  label="Email" labelPlacement="floating"
+                  type="email" inputmode="email" autocomplete="email"
+                  value={email} onIonInput={(e) => setEmail(e.detail.value ?? '')}
                 />
               </IonItem>
 
               {mode === 'register' && (
                 <IonItem>
                   <IonInput
-                    label="Display name"
-                    labelPlacement="floating"
+                    label="Display name" labelPlacement="floating"
                     autocomplete="username"
-                    value={displayName}
-                    onIonInput={(e) => setDisplayName(e.detail.value ?? '')}
+                    value={displayName} onIonInput={(e) => setDisplayName(e.detail.value ?? '')}
                   />
                 </IonItem>
               )}
 
               <IonItem>
                 <IonInput
-                  label="Password"
-                  labelPlacement="floating"
+                  label="Password" labelPlacement="floating"
                   type={showPassword ? 'text' : 'password'}
                   autocomplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  value={password}
-                  onIonInput={(e) => setPassword(e.detail.value ?? '')}
+                  value={password} onIonInput={(e) => setPassword(e.detail.value ?? '')}
                 />
-                <IonButton
-                  slot="end"
-                  fill="clear"
-                  size="small"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  onClick={() => setShowPassword((v) => !v)}
-                >
-                  <IonIcon icon={showPassword ? eyeOffOutline : eyeOutline} />
-                </IonButton>
+                <EyeToggle show={showPassword} onToggle={() => setShowPassword(v => !v)} />
               </IonItem>
             </IonList>
 
-            {/* Password strength bar — only on register */}
             {mode === 'register' && password.length > 0 && (
               <div className="qr-strength">
                 <div className="qr-strength-bar">
                   {[0, 1, 2, 3].map((i) => (
-                    <div
-                      key={i}
-                      className="qr-strength-segment"
-                      style={{
-                        background: i < strength ? STRENGTH_COLOR[strength] : undefined,
-                      }}
-                    />
+                    <div key={i} className="qr-strength-segment"
+                      style={{ background: i < strength ? STRENGTH_COLOR[strength] : undefined }} />
                   ))}
                 </div>
-                <span
-                  className="qr-strength-label"
-                  style={{ color: STRENGTH_COLOR[strength] }}
-                >
+                <span className="qr-strength-label" style={{ color: STRENGTH_COLOR[strength] }}>
                   {STRENGTH_LABEL[strength]}
                 </span>
               </div>
             )}
 
+            {mode === 'login' && (
+              <div className="qr-remember">
+                <IonCheckbox
+                  checked={rememberMe}
+                  onIonChange={(e) => setRememberMe(e.detail.checked)}
+                  labelPlacement="end"
+                >
+                  Remember me
+                </IonCheckbox>
+              </div>
+            )}
+
             {error && (
-              <IonText color="danger" className="qr-auth-error">
-                {error}
-              </IonText>
+              <IonText color="danger" className="qr-auth-error">{error}</IonText>
             )}
 
             <div className="qr-auth-submit">
-              <IonButton
-                expand="block"
-                size="large"
-                disabled={!canSubmit || busy}
-                onClick={() => void submit()}
-              >
-                {busy ? (
-                  <IonSpinner name="crescent" />
-                ) : mode === 'login' ? (
-                  'Sign in'
-                ) : (
-                  'Create account'
-                )}
+              <IonButton expand="block" size="large"
+                disabled={!canSubmit || busy} onClick={() => void submit()}>
+                {busy ? <IonSpinner name="crescent" />
+                  : mode === 'login' ? 'Sign in' : 'Create account'}
               </IonButton>
             </div>
 
             {mode === 'register' && (
               <IonNote className="qr-auth-hint">
-                Min. 8 characters for the password · 3+ for the display name.
+                Min. 8 characters for the password · 3–20 for the display name.
               </IonNote>
             )}
           </div>
         )}
+
+        <IonToast
+          isOpen={toast !== null}
+          message={toast ?? ''}
+          duration={2500}
+          onDidDismiss={() => setToast(null)}
+        />
       </IonContent>
     </IonPage>
   );

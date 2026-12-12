@@ -34,4 +34,12 @@ export class UsersService {
     });
     return this.users.save(user);
   }
+
+  async update(
+    id: string,
+    patch: Partial<Pick<User, 'email' | 'displayName' | 'passwordHash'>>,
+  ): Promise<User> {
+    await this.users.update(id, patch);
+    return this.users.findOneOrFail({ where: { id } });
+  }
 }
