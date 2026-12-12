@@ -18,7 +18,6 @@ import {
   IonLabel,
   IonSpinner,
   IonText,
-  IonTitle,
   IonToolbar,
   IonToast,
 } from '@ionic/react';
@@ -170,7 +169,10 @@ const Account: React.FC = () => {
           <IonButtons slot="start">
             <IonBackButton defaultHref="/tabs/settings" />
           </IonButtons>
-          <IonTitle>Account</IonTitle>
+          <div className="qr-tab-brand">
+            <Logo size={28} />
+            <span className="qr-tab-page">Account</span>
+          </div>
           {user && editing && (
             <IonButtons slot="end">
               <IonButton onClick={() => setEditing(null)} color="medium">Cancel</IonButton>
