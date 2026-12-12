@@ -1,101 +1,119 @@
-# Shipping QuizRush
-
-QuizRush is one Ionic + Capacitor codebase with three possible targets, plus a
-separate NestJS API. You can ship any subset.
+# Deploying QuizRush
 
 ```
-Ionic + Capacitor client  ──>  Web (Vercel)         <-- fastest
-                          ──>  iOS  (App Store)      via Capacitor
-                          ──>  Android (Play Store)  via Capacitor
-
-NestJS API (server/)      ──>  Render / Railway      <-- needed for accounts + leaderboard
-         └── PostgreSQL   ──>  Neon (already set up)
+Frontend  →  Vercel          (auto-deploy on push)
+Backend   →  Railway         (stays running, no sleep)
+Database  →  Neon            (already configured)
+Mobile    →  Xcode / Android Studio via Capacitor
 ```
-
-The client works fully offline on its own. The API only adds accounts, cloud
-score sync, and the global leaderboard. Everything is gated behind the client
-env var `VITE_API_BASE_URL` — unset it to ship a standalone offline web app.
 
 ---
 
-## 1. Web client → Vercel (recommended first ship)
+## Frontend → Vercel
 
-1. Push to GitHub (done).
-2. [vercel.com](https://vercel.com) → **Add New Project** → import
-   `danielpxh/QuizRush`.
-3. Vercel auto-detects Vite from `vercel.json` (build `npm run build`, output
-   `dist`, with an SPA rewrite so deep links like `/history` don't 404).
-4. **Environment Variables** → add `VITE_API_BASE_URL` = your API URL from
-   step 2 below (e.g. `https://quizrush-api.onrender.com/api`). Omit it to ship
-   offline-only.
-5. **Deploy.** You get a `https://<project>.vercel.app` URL.
+1. Go to [vercel.com](https://vercel.com) → **Add New Project** → import this repo.
+2. Vercel reads `vercel.json` automatically (Vite build, `dist` output, SPA rewrite).
+3. Add environment variables:
+   - `VITE_API_BASE_URL` = `https://your-api.up.railway.app/api`
+   - `VITE_APP_URL` = `https://your-app.vercel.app` (used in share links)
+4. Deploy.
 
-Netlify works the same way (build `npm run build`, publish `dist`, add an SPA
-redirect `/* /index.html 200`).
+Redeployment is automatic on every push to `main`.
 
 ---
 
-## 2. API → Render (needed for online features)
+## Backend → Railway (recommended)
 
-1. [render.com](https://render.com) → **New → Blueprint** → pick this repo.
-   Render reads `server/render.yaml` (root dir `server`, build + start commands,
-   health check at `/api/health`).
-2. Set these secret env vars in the Render dashboard:
-   - `DATABASE_URL` — your Neon connection string (**rotate the password first**,
-     see Security below). SSL is auto-enabled when `DATABASE_URL` is set.
-   - `JWT_SECRET` — a long random string (e.g. `openssl rand -base64 48`).
-   - `CORS_ORIGINS` — your Vercel URL, e.g. `https://quizrush.vercel.app`.
-3. Deploy. Copy the service URL and put `<url>/api` into the client's
-   `VITE_API_BASE_URL` (step 1.4), then redeploy the client.
+Railway keeps services running even on the free tier — no 15-minute sleep like Render's free plan.
 
-Railway is equivalent: new service from the repo, root `server`, build
-`npm install && npm run build`, start `node dist/main.js`, same env vars.
+1. Go to [railway.app](https://railway.app) → **New Project** → **Deploy from GitHub repo**.
+2. Select this repo. When prompted for the root directory, set it to **`server`**.
+3. Railway reads `server/railway.json` for the start command and health check path.
+4. Add these environment variables in the Railway dashboard:
 
-### Database migrations (production)
+   | Variable | Value |
+   |---|---|
+   | `DATABASE_URL` | Your Neon connection string |
+   | `JWT_SECRET` | Long random string (`openssl rand -base64 48`) |
+   | `JWT_EXPIRES_IN` | `7d` |
+   | `CORS_ORIGINS` | Your Vercel URL, e.g. `https://quizrushfast.vercel.app` |
+   | `DB_SYNCHRONIZE` | `false` |
+   | `NODE_VERSION` | `22` |
 
-`render.yaml` sets `DB_SYNCHRONIZE=false` for production safety. Create the
-schema with the included migration instead of auto-sync.
+5. Railway deploys automatically. Copy the generated URL (e.g. `https://quizrush-api.up.railway.app`) and put `<url>/api` into Vercel's `VITE_API_BASE_URL`, then redeploy the frontend.
 
-Against a **fresh** database:
-
+**Run migrations before first use** (or set `DB_SYNCHRONIZE=true` temporarily, then flip it back):
 ```bash
 cd server
 DATABASE_URL="<your prod url>" npm run migration:run
 ```
 
-(If your Neon DB already has tables from earlier dev auto-sync, either point at a
-new database/branch for production, or drop the dev tables first — the migration
-assumes an empty schema.)
+---
 
-To change the schema later: edit the entities, then
-`npm run migration:generate src/database/migrations/<Name>` and commit the
-generated file.
+## Backend → Render (alternative)
+
+Render's free tier suspends the service after 15 minutes of no traffic. The first request after a cold start takes 30–60 seconds. Fine for demos, not great for real users.
+
+1. [render.com](https://render.com) → **New → Blueprint** → pick this repo.
+2. Render reads `server/render.yaml` (root dir `server`, build/start commands, health check).
+3. Set the same environment variables as listed for Railway above.
 
 ---
 
-## 3. Mobile apps → iOS / Android (Capacitor)
+## Database → Neon
 
-The same web build, wrapped natively. You need an Apple Developer account
-($99/yr) and/or Google Play ($25 one-time).
+Neon is a serverless Postgres with a generous free tier. If you're setting up fresh:
+
+1. Create a project at [neon.tech](https://neon.tech).
+2. Copy the connection string (use the **pooled** endpoint for production).
+3. Set it as `DATABASE_URL` in your backend host's environment variables.
+4. Run `npm run migration:run` from `server/` to create the schema.
+
+Schema migrations live in `server/src/database/migrations/`. Never use `DB_SYNCHRONIZE=true` in production — it can silently drop columns.
+
+---
+
+## Mobile → iOS
+
+Requires a Mac with Xcode installed.
 
 ```bash
-npm run build          # produce dist/
-npx cap sync           # copy web build into the native projects
-npx cap open ios       # opens Xcode  -> Archive -> App Store Connect
-npx cap open android   # opens Android Studio -> build AAB -> Play Console
+# From the project root (not server/)
+npm run build
+npx cap sync ios
+npx cap open ios
 ```
 
-Point the mobile build at your deployed API by setting `VITE_API_BASE_URL` in
-`.env` before `npm run build`.
+In Xcode:
+- Select your device in the top bar.
+- **Signing & Capabilities** → set your Team to your Apple ID.
+- Change the Bundle ID to something unique (`com.yourname.quizrush`).
+- Hit **▶ Run** to install on your device.
+
+For App Store distribution: **Product → Archive**, then distribute via App Store Connect. Requires a paid Apple Developer account ($99/year).
+
+Build the web bundle with the production API URL:
+```bash
+VITE_API_BASE_URL=https://your-api.up.railway.app/api npm run build
+npx cap sync ios
+```
+
+## Mobile → Android
+
+```bash
+npm run build
+npx cap sync android
+npx cap open android
+```
+
+Build → Generate Signed Bundle/APK in Android Studio. Upload to Google Play Console. Requires a one-time $25 registration.
 
 ---
 
-## Security checklist before going live
+## Security checklist
 
-- [ ] **Rotate the Neon password** — it was shared in plaintext during setup, so
-      reset it in the Neon dashboard and use the new string in Render/Railway.
-- [ ] `JWT_SECRET` is a long random value (never the dev default).
-- [ ] `DB_SYNCHRONIZE=false` in production (set by `render.yaml`); use migrations.
-- [ ] `CORS_ORIGINS` lists only your real client origin(s), not `*`.
-- [ ] `.env` files are gitignored (they are) — set secrets in the host dashboard.
-```
+- [ ] Rotate the Neon password if it was ever shared in plaintext — do this in the Neon dashboard.
+- [ ] `JWT_SECRET` is long and random, not the dev default.
+- [ ] `DB_SYNCHRONIZE=false` in production. Use migrations to change the schema.
+- [ ] `CORS_ORIGINS` lists only your actual frontend domain(s), not `*`.
+- [ ] `.env` files are gitignored — never commit secrets.
