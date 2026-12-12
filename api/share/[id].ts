@@ -48,11 +48,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   let result: SharedResult;
   try {
-    const r = await fetch(`${API_BASE}/scores/share/${id}`, {
-      headers: { 'Accept': 'application/json' },
-      // 8s timeout via AbortController
-      signal: AbortSignal.timeout(8000),
-    });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    let r: Response;
+    try {
+      r = await fetch(`${API_BASE}/scores/share/${id}`, {
+        headers: { 'Accept': 'application/json' },
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
     if (!r.ok) {
       return res.status(r.status).send(r.status === 404 ? 'Result not found' : 'API error');
     }
