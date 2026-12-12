@@ -19,13 +19,20 @@
 }
 
 .qr-offline-banner {
-  margin: 8px 16px 0;
-  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px 16px 0;
+  padding: 10px 14px;
   border-radius: 10px;
-  font-size: 0.8rem;
-  text-align: center;
-  background: rgba(var(--ion-color-warning-rgb), 0.18);
+  font-family: var(--qr-font-display);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  background: rgba(var(--ion-color-warning-rgb), 0.14);
   color: var(--ion-color-warning-shade);
+  border: 1px solid rgba(var(--ion-color-warning-rgb), 0.3);
 }
 
 .qr-question-card {

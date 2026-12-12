@@ -25,6 +25,7 @@ import {
 } from 'ionicons/icons';
 import { useState } from 'react';
 import { Redirect } from 'react-router-dom';
+import Logo from '../components/Logo';
 import { useQuiz } from '../context/QuizContext';
 import { accuracy } from '../services/scoring';
 import { shareResult } from '../services/share';
@@ -39,9 +40,9 @@ function fmtTime(ms: number): string {
 
 function medal(pct: number): { emoji: string; title: string } {
   if (pct === 100) return { emoji: '🏆', title: 'Perfect!' };
-  if (pct >= 80) return { emoji: '🥇', title: 'Brilliant!' };
-  if (pct >= 60) return { emoji: '🥈', title: 'Nicely done' };
-  if (pct >= 40) return { emoji: '🥉', title: 'Good effort' };
+  if (pct >= 80)   return { emoji: '🥇', title: 'Brilliant!' };
+  if (pct >= 60)   return { emoji: '🥈', title: 'Nicely done' };
+  if (pct >= 40)   return { emoji: '🥉', title: 'Good effort' };
   return { emoji: '📚', title: 'Keep practicing' };
 }
 
@@ -52,16 +53,12 @@ const Results: React.FC = () => {
 
   if (!lastResult) return <Redirect to="/tabs/home" />;
 
-  const { score, correctCount, total, totalTimeMs, bestStreak, records, config } =
-    lastResult;
+  const { score, correctCount, total, totalTimeMs, bestStreak, records, config } = lastResult;
   const pct = accuracy(correctCount, total);
   const { emoji, title } = medal(pct);
-  // Practice and custom-pack results can't be re-fetched, so "play again"
-  // sends the player home instead of re-running a server quiz.
   const isPractice = config.mode === 'practice' || config.mode === 'custom';
 
   const playAgain = async () => {
-    // Practice sessions aren't re-fetchable; send the player home to start one.
     if (isPractice) {
       resetGame();
       router.push('/tabs/home', 'back', 'replace');
@@ -78,17 +75,21 @@ const Results: React.FC = () => {
 
   const onShare = async () => {
     const outcome = await shareResult(lastResult);
-    if (outcome.method === 'clipboard') setToast('Score copied to clipboard');
-    else if (!outcome.shared) setToast('Sharing is not available on this device');
+    if (outcome.method === 'clipboard') setToast('Score + link copied to clipboard');
+    else if (!outcome.shared) setToast('Sharing not available on this device');
   };
 
   return (
     <IonPage>
       <IonHeader>
         <IonToolbar>
-          <IonTitle>Results</IonTitle>
+          <div className="qr-tab-brand">
+            <Logo size={30} />
+            <span className="qr-tab-page">Results</span>
+          </div>
         </IonToolbar>
       </IonHeader>
+
       <IonContent fullscreen className="qr-results">
         <div className="qr-result-hero">
           <div className="qr-result-emoji">{emoji}</div>
@@ -100,9 +101,7 @@ const Results: React.FC = () => {
         <div className="qr-result-grid">
           <div className="qr-result-tile">
             <IonIcon icon={checkmarkCircle} color="success" />
-            <strong>
-              {correctCount}/{total}
-            </strong>
+            <strong>{correctCount}/{total}</strong>
             <span>Correct</span>
           </div>
           <div className="qr-result-tile">
@@ -124,20 +123,20 @@ const Results: React.FC = () => {
         {isPractice && <IonNote className="qr-practice-tag">Practice session</IonNote>}
 
         <div className="qr-result-actions">
-          <IonButton expand="block" onClick={playAgain}>
-            <IonIcon slot="start" icon={isPractice ? homeOutline : refreshOutline} />
-            {isPractice ? 'Done' : 'Play again'}
-          </IonButton>
-          <IonButton expand="block" fill="outline" onClick={onShare}>
-            <IonIcon slot="start" icon={shareSocialOutline} />
-            Share
-          </IonButton>
           {!isPractice && (
-            <IonButton expand="block" fill="clear" onClick={goHome}>
-              <IonIcon slot="start" icon={homeOutline} />
-              Home
+            <IonButton expand="block" size="large" onClick={playAgain}>
+              <IonIcon slot="start" icon={refreshOutline} />
+              Play again
             </IonButton>
           )}
+          <IonButton expand="block" fill="outline" onClick={onShare}>
+            <IonIcon slot="start" icon={shareSocialOutline} />
+            Share score &amp; link
+          </IonButton>
+          <IonButton expand="block" fill="clear" onClick={goHome}>
+            <IonIcon slot="start" icon={homeOutline} />
+            {isPractice ? 'Done' : 'Home'}
+          </IonButton>
         </div>
 
         <IonText color="medium" className="qr-review-title">
@@ -167,7 +166,7 @@ const Results: React.FC = () => {
         <IonToast
           isOpen={toast !== null}
           message={toast ?? ''}
-          duration={2000}
+          duration={2500}
           onDidDismiss={() => setToast(null)}
         />
       </IonContent>

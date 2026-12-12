@@ -20,9 +20,10 @@ import {
   IonToolbar,
   useIonRouter,
 } from '@ionic/react';
-import { addOutline, trashOutline } from 'ionicons/icons';
+import { addOutline, saveOutline, trashOutline } from 'ionicons/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import Logo from '../components/Logo';
 import { useQuiz } from '../context/QuizContext';
 import {
   isQuestionComplete,
@@ -40,7 +41,6 @@ const PackEditor: React.FC = () => {
   const existing = useMemo(() => packs.find((p) => p.id === id), [packs, id]);
   const [draft, setDraft] = useState<CustomPack | null>(existing ?? null);
 
-  // Keep the local draft in sync if the pack loads after mount.
   useEffect(() => {
     if (existing && !draft) setDraft(existing);
   }, [existing, draft]);
@@ -103,14 +103,13 @@ const PackEditor: React.FC = () => {
           <IonButtons slot="start">
             <IonBackButton defaultHref="/packs" />
           </IonButtons>
-          <IonTitle>Edit Pack</IonTitle>
-          <IonButtons slot="end">
-            <IonButton strong onClick={() => void save()}>
-              Save
-            </IonButton>
-          </IonButtons>
+          <div className="qr-tab-brand">
+            <Logo size={26} />
+            <span className="qr-tab-page">Edit Pack</span>
+          </div>
         </IonToolbar>
       </IonHeader>
+
       <IonContent fullscreen>
         <IonList inset>
           <IonItem>
@@ -154,9 +153,7 @@ const PackEditor: React.FC = () => {
               <IonSegment
                 value={q.type}
                 onIonChange={(e) =>
-                  updateQuestion(q.id, {
-                    type: e.detail.value as CustomQuestion['type'],
-                  })
+                  updateQuestion(q.id, { type: e.detail.value as CustomQuestion['type'] })
                 }
               >
                 <IonSegmentButton value="multiple">
@@ -173,9 +170,7 @@ const PackEditor: React.FC = () => {
                 label="Question"
                 labelPlacement="stacked"
                 value={q.question}
-                onIonInput={(e) =>
-                  updateQuestion(q.id, { question: e.detail.value ?? '' })
-                }
+                onIonInput={(e) => updateQuestion(q.id, { question: e.detail.value ?? '' })}
               />
             </IonItem>
 
@@ -185,9 +180,7 @@ const PackEditor: React.FC = () => {
                 value={q.difficulty}
                 interface="popover"
                 onIonChange={(e) =>
-                  updateQuestion(q.id, {
-                    difficulty: e.detail.value as Difficulty,
-                  })
+                  updateQuestion(q.id, { difficulty: e.detail.value as Difficulty })
                 }
               >
                 <IonSelectOption value="easy">Easy</IonSelectOption>
@@ -218,9 +211,7 @@ const PackEditor: React.FC = () => {
                     labelPlacement="stacked"
                     value={q.correctAnswer}
                     onIonInput={(e) =>
-                      updateQuestion(q.id, {
-                        correctAnswer: e.detail.value ?? '',
-                      })
+                      updateQuestion(q.id, { correctAnswer: e.detail.value ?? '' })
                     }
                   />
                 </IonItem>
@@ -245,6 +236,14 @@ const PackEditor: React.FC = () => {
           <IonButton expand="block" fill="outline" onClick={addQuestion}>
             <IonIcon slot="start" icon={addOutline} />
             Add question
+          </IonButton>
+        </div>
+
+        {/* Sticky save button */}
+        <div className="qr-pe-save">
+          <IonButton expand="block" size="large" onClick={() => void save()}>
+            <IonIcon slot="start" icon={saveOutline} />
+            Save pack
           </IonButton>
         </div>
       </IonContent>

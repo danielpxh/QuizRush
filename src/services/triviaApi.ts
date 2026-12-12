@@ -344,25 +344,27 @@ export async function fetchQuestions(config: QuizConfig): Promise<FetchResult> {
   const backendQs = await fetchFromBackend(config, Math.max(config.amount, BATCH_SIZE));
   if (backendQs.length >= config.amount) {
     const served = backendQs.slice(0, config.amount);
-    // Bank the rest in the pool.
     questionPool.set(key, [...pooled, ...backendQs.slice(config.amount)]);
     return { questions: served, offline: false };
   }
 
-  // 3. Try OpenTDB directly (client-side, so each user has their own 5s quota).
+  // 3. Try OpenTDB directly — either backend returned nothing or fewer than
+  // requested (e.g. only 3 boolean questions exist in a niche category).
+  // Combine what the backend gave with OpenTDB results to hit the target.
   try {
-    const amount = Math.max(config.amount, BATCH_SIZE);
+    const still = config.amount - backendQs.length;
+    const amount = Math.max(still, BATCH_SIZE);
     const batch = await fetchBatchFromOpenTDB(config, amount);
-    const combined = [...pooled, ...batch];
+    const combined = [...pooled, ...backendQs, ...batch];
     const served = combined.slice(0, config.amount);
     questionPool.set(key, combined.slice(config.amount));
     return { questions: served, offline: false };
   } catch {
-    // 4. Local fallback — if the pool has some, combine with local bank.
-    if (pooled.length > 0) {
+    // 4. Local fallback — combine whatever the backend gave with the local bank.
+    const combined = [...pooled, ...backendQs, ...localFallback(config)];
+    if (combined.length > 0) {
       questionPool.set(key, []);
-      const served = [...pooled, ...localFallback(config)].slice(0, config.amount);
-      return { questions: served, offline: true };
+      return { questions: combined.slice(0, config.amount), offline: true };
     }
     return { questions: localFallback(config), offline: true };
   }

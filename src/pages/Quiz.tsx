@@ -190,7 +190,9 @@ const Quiz: React.FC = () => {
         )}
 
         {offline && (
-          <div className="qr-offline-banner">Offline mode — using local questions</div>
+          <div className="qr-offline-banner">
+            ⚡ Offline mode — using local questions
+          </div>
         )}
 
         {config && config.timePerQuestion > 0 && (

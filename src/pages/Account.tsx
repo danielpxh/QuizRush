@@ -1,4 +1,5 @@
 import {
+  IonAlert,
   IonBackButton,
   IonButton,
   IonButtons,
@@ -34,6 +35,7 @@ import {
 import { useState } from 'react';
 import Logo from '../components/Logo';
 import { useAuth } from '../context/AuthContext';
+import { useQuiz } from '../context/QuizContext';
 import { ApiError } from '../services/backend';
 import './Account.css';
 
@@ -68,6 +70,10 @@ const EyeToggle: React.FC<{ show: boolean; onToggle: () => void }> = ({ show, on
 
 const Account: React.FC = () => {
   const { backendEnabled, user, initializing, login, register, logout, updateProfile } = useAuth();
+  const { clearHistory } = useQuiz();
+
+  // --- Sign-out confirmation ---
+  const [showLogoutAlert, setShowLogoutAlert] = useState(false);
 
   // --- Auth form state ---
   const [mode, setMode] = useState<Mode>('login');
@@ -227,7 +233,7 @@ const Account: React.FC = () => {
                 <div className="qr-auth-submit">
                   <IonButton
                     expand="block" fill="outline" color="medium"
-                    onClick={() => void logout()}
+                    onClick={() => setShowLogoutAlert(true)}
                   >
                     <IonIcon slot="start" icon={logOutOutline} />
                     Sign out
@@ -415,6 +421,24 @@ const Account: React.FC = () => {
           </div>
         )}
 
+        <IonAlert
+          isOpen={showLogoutAlert}
+          onDidDismiss={() => setShowLogoutAlert(false)}
+          header="Sign out"
+          message="Do you want to clear your local quiz history too?"
+          buttons={[
+            { text: 'Cancel', role: 'cancel' },
+            {
+              text: 'Keep history',
+              handler: () => { void logout(); },
+            },
+            {
+              text: 'Clear history',
+              role: 'destructive',
+              handler: () => { void clearHistory(); void logout(); },
+            },
+          ]}
+        />
         <IonToast
           isOpen={toast !== null}
           message={toast ?? ''}

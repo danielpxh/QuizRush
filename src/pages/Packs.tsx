@@ -1,5 +1,4 @@
 import {
-  IonBackButton,
   IonButton,
   IonButtons,
   IonContent,
@@ -13,7 +12,6 @@ import {
   IonList,
   IonNote,
   IonPage,
-  IonTitle,
   IonToolbar,
   useIonRouter,
 } from '@ionic/react';
@@ -24,6 +22,7 @@ import {
   playOutline,
   trashOutline,
 } from 'ionicons/icons';
+import Logo from '../components/Logo';
 import { useQuiz } from '../context/QuizContext';
 import { newPack, playableCount } from '../services/customPacks';
 import './Packs.css';
@@ -49,10 +48,10 @@ const Packs: React.FC = () => {
     <IonPage>
       <IonHeader>
         <IonToolbar>
-          <IonButtons slot="start">
-            <IonBackButton defaultHref="/tabs/home" />
-          </IonButtons>
-          <IonTitle>My Packs</IonTitle>
+          <div className="qr-tab-brand">
+            <Logo size={30} />
+            <span className="qr-tab-page">My Packs</span>
+          </div>
           <IonButtons slot="end">
             <IonButton onClick={createPack} aria-label="Create pack">
               <IonIcon slot="icon-only" icon={addOutline} />

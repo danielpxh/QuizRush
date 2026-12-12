@@ -2,19 +2,24 @@ import { Share } from '@capacitor/share';
 import type { QuizResult } from '../types/quiz';
 import { accuracy } from './scoring';
 
-/** Build a short, shareable summary line for a finished quiz. */
+/** The public app URL — used in share links. */
+const APP_URL = import.meta.env.VITE_APP_URL ?? 'https://quizrushfast.vercel.app';
+
+/** Build a shareable summary with a link back to the leaderboard. */
 export function buildShareText(result: QuizResult): string {
   const pct = accuracy(result.correctCount, result.total);
   const label =
     result.config.mode === 'daily'
       ? 'Daily Challenge'
       : result.config.categoryName;
-  return (
-    `QuizRush — ${label}\n` +
-    `Score: ${result.score.toLocaleString()} · ` +
-    `${result.correctCount}/${result.total} correct (${pct}%)` +
-    (result.bestStreak > 1 ? ` · 🔥 ${result.bestStreak} streak` : '')
-  );
+  const lines = [
+    `🎮 QuizRush — ${label}`,
+    `Score: ${result.score.toLocaleString()} · ${result.correctCount}/${result.total} correct (${pct}%)`,
+    ...(result.bestStreak > 1 ? [`🔥 ${result.bestStreak} streak`] : []),
+    ``,
+    `${APP_URL}/tabs/leaderboard`,
+  ];
+  return lines.join('\n');
 }
 
 export interface ShareOutcome {
@@ -22,46 +27,37 @@ export interface ShareOutcome {
   method: 'native' | 'web' | 'clipboard' | 'none';
 }
 
-/**
- * Share a result using the best available mechanism: Capacitor Share on
- * device, the Web Share API in a supporting browser, else the clipboard.
- */
 export async function shareResult(result: QuizResult): Promise<ShareOutcome> {
   const text = buildShareText(result);
+  const url = `${APP_URL}/tabs/leaderboard`;
 
-  // Capacitor Share (native) — canShare reports availability per platform.
+  // Capacitor Share (native).
   try {
     const { value } = await Share.canShare();
     if (value) {
-      await Share.share({ title: 'QuizRush', text, dialogTitle: 'Share your score' });
+      await Share.share({ title: 'QuizRush', text, url, dialogTitle: 'Share your score' });
       return { shared: true, method: 'native' };
     }
-  } catch {
-    /* fall through to web */
-  }
+  } catch { /* fall through */ }
 
   // Web Share API.
   try {
     const nav = navigator as Navigator & {
-      share?: (data: { title?: string; text?: string }) => Promise<void>;
+      share?: (data: { title?: string; text?: string; url?: string }) => Promise<void>;
     };
     if (typeof nav.share === 'function') {
-      await nav.share({ title: 'QuizRush', text });
+      await nav.share({ title: 'QuizRush', text, url });
       return { shared: true, method: 'web' };
     }
-  } catch {
-    /* fall through to clipboard */
-  }
+  } catch { /* fall through */ }
 
-  // Clipboard fallback.
+  // Clipboard fallback — include the link in the copied text.
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);
       return { shared: true, method: 'clipboard' };
     }
-  } catch {
-    /* ignore */
-  }
+  } catch { /* ignore */ }
 
   return { shared: false, method: 'none' };
 }
