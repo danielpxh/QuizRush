@@ -98,6 +98,11 @@ const Quiz: React.FC = () => {
   // doesn't fire a second push and confuse the Ionic router stack.
   const navigatingAway = useRef(false);
 
+  // Reset the flag whenever a real quiz starts (questions populate).
+  useEffect(() => {
+    if (total > 0) navigatingAway.current = false;
+  }, [total]);
+
   const noQuiz = total === 0 && !finished;
   useEffect(() => {
     if (noQuiz && !navigatingAway.current) {
@@ -136,9 +141,10 @@ const Quiz: React.FC = () => {
   );
 
   if (noQuiz || finished || !question) {
-    // Render nothing — the effects above handle navigation away.
-    // A null child is safe with animated={false} on the outer IonRouterOutlet.
-    return null;
+    // Render a blank IonPage while the navigation effect fires.
+    // Returning null here leaves IonRouterOutlet with no page to transition
+    // away from, causing a blank flash before /tabs/home renders.
+    return <IonPage />;
   }
 
   const progress = currentIndex / total;
