@@ -3,6 +3,7 @@ import {
   IonApp,
   IonIcon,
   IonLabel,
+  IonProgressBar,
   IonRouterOutlet,
   IonTabBar,
   IonTabButton,
@@ -16,6 +17,7 @@ import {
   settingsOutline,
   timeOutline
 } from 'ionicons/icons';
+import { lazy, Suspense } from 'react';
 import { QuizProvider } from './context/QuizContext';
 import { AuthProvider } from './context/AuthContext';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
@@ -30,17 +32,16 @@ import History from './pages/History';
 import Settings from './pages/Settings';
 import Leaderboard from './pages/Leaderboard';
 
-/* The full-screen pages are also imported eagerly. They used to be
-   React.lazy, but a lazy route is the FIRST paint on a cold deep link
-   (e.g. opening /quiz or /account directly), and a suspending leaf resolving
-   after IonRouterOutlet's initial match left the content area blank under the
-   tab bar until a manual refresh — the same class of bug the tab pages hit.
-   Eager imports keep the route structure present on the first commit. */
-import Quiz from './pages/Quiz';
-import Results from './pages/Results';
-import Account from './pages/Account';
-import Packs from './pages/Packs';
-import PackEditor from './pages/PackEditor';
+/* Full-screen pages (no tab bar) stay code-split. Eager-importing them caused
+   IonRouterOutlet to instantiate every page on startup and stack a hidden page
+   (ion-page-hidden, z-index:101) over the visible Home content, producing a
+   black screen. Lazy imports mean only the matched route mounts. Each gets its
+   own Suspense so a suspending leaf never aborts other routes' matches. */
+const Quiz = lazy(() => import('./pages/Quiz'));
+const Results = lazy(() => import('./pages/Results'));
+const Account = lazy(() => import('./pages/Account'));
+const Packs = lazy(() => import('./pages/Packs'));
+const PackEditor = lazy(() => import('./pages/PackEditor'));
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/react/css/core.css';
@@ -122,31 +123,51 @@ const Tabs: React.FC = () => {
   );
 };
 
+const RouteFallback: React.FC = () => (
+  <div style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+    <IonProgressBar type="indeterminate" />
+  </div>
+);
+
 const App: React.FC = () => (
   <IonApp>
     <AuthProvider>
       <QuizProvider>
         <I18nProvider>
         <IonReactRouter>
-          <IonRouterOutlet>
-            {/* Full-screen routes (no tab bar). These are `exact` and come
-                FIRST so the outlet matches them before the tabs fallback.
-                Eagerly imported so a cold deep link paints the page on the
-                first commit instead of a blank content area under the tabs. */}
+          {/* animated=false on the outer outlet prevents Ionic from stacking
+              and z-indexing all matched pages simultaneously, which caused a
+              hidden page (ion-page-hidden, z-index:101) to cover Home. The
+              inner tab outlet keeps its own transitions intact. */}
+          <IonRouterOutlet animated={false}>
+            {/* Full-screen routes (no tab bar). Lazy so only the matched
+                route mounts — prevents the stacking/black-screen issue.
+                Each has its own Suspense so a suspending leaf doesn't abort
+                other routes' initial matches. */}
             <Route exact path="/quiz">
-              <Quiz />
+              <Suspense fallback={<RouteFallback />}>
+                <Quiz />
+              </Suspense>
             </Route>
             <Route exact path="/results">
-              <Results />
+              <Suspense fallback={<RouteFallback />}>
+                <Results />
+              </Suspense>
             </Route>
             <Route exact path="/account">
-              <Account />
+              <Suspense fallback={<RouteFallback />}>
+                <Account />
+              </Suspense>
             </Route>
             <Route exact path="/packs">
-              <Packs />
+              <Suspense fallback={<RouteFallback />}>
+                <Packs />
+              </Suspense>
             </Route>
             <Route exact path="/packs/:id">
-              <PackEditor />
+              <Suspense fallback={<RouteFallback />}>
+                <PackEditor />
+              </Suspense>
             </Route>
             {/* Tabbed app shell. A SINGLE non-exact route (placed last)
                 renders one Tabs instance; its inner IonRouterOutlet owns the

@@ -28,7 +28,7 @@ import './Account.css';
 type Mode = 'login' | 'register';
 
 const Account: React.FC = () => {
-  const { backendEnabled, user, login, register, logout } = useAuth();
+  const { backendEnabled, user, initializing, login, register, logout } = useAuth();
   const [mode, setMode] = useState<Mode>('login');
   const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -74,7 +74,11 @@ const Account: React.FC = () => {
         </IonToolbar>
       </IonHeader>
       <IonContent fullscreen>
-        {!backendEnabled ? (
+        {initializing ? (
+          <div className="qr-account-state">
+            <IonSpinner name="crescent" />
+          </div>
+        ) : !backendEnabled ? (
           <div className="qr-account-state">
             <IonIcon icon={cloudOfflineOutline} className="qr-account-state-icon" />
             <h2>Playing offline</h2>
@@ -199,7 +203,7 @@ const Account: React.FC = () => {
               </IonButton>
             </div>
           </div>
-        )}
+        ) /* !initializing */ }
       </IonContent>
     </IonPage>
   );
