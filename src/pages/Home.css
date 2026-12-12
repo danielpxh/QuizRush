@@ -114,21 +114,27 @@
 .qr-daily-body {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   flex: 1;
   min-width: 0;
 }
 
 .qr-daily-title {
+  font-family: var(--qr-font-display);
   font-weight: 700;
   font-size: 1.05rem;
+  line-height: 1.3;
 }
 
 .qr-daily-sub {
   font-size: 0.8rem;
+  line-height: 1.3;
   opacity: 0.9;
+  /* Clip horizontally only, leaving room for descenders (y, g) vertically. */
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  padding-bottom: 1px;
 }
 
 .qr-daily-right {
