@@ -1,8 +1,10 @@
 import { Redirect, Route } from 'react-router-dom';
 import {
   IonApp,
+  IonContent,
   IonIcon,
   IonLabel,
+  IonPage,
   IonProgressBar,
   IonRouterOutlet,
   IonTabBar,
@@ -124,9 +126,11 @@ const Tabs: React.FC = () => {
 };
 
 const RouteFallback: React.FC = () => (
-  <div style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
-    <IonProgressBar type="indeterminate" />
-  </div>
+  <IonPage>
+    <IonContent>
+      <IonProgressBar type="indeterminate" />
+    </IonContent>
+  </IonPage>
 );
 
 const App: React.FC = () => (

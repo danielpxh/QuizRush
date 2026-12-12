@@ -132,14 +132,9 @@ const Quiz: React.FC = () => {
   );
 
   if (noQuiz || finished || !question) {
-    // Results effect handles navigation; render nothing meanwhile.
-    return (
-      <IonPage>
-        <IonContent className="ion-padding">
-          <IonProgressBar type="indeterminate" />
-        </IonContent>
-      </IonPage>
-    );
+    // Render nothing — the effects above handle navigation away.
+    // A null child is safe with animated={false} on the outer IonRouterOutlet.
+    return null;
   }
 
   const progress = currentIndex / total;

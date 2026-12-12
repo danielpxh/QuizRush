@@ -108,9 +108,16 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const startQuiz = useCallback(async (cfg: QuizConfig) => {
     setLoading(true);
     setConfig(cfg);
-    const { questions: qs, offline: off } = await fetchQuestions(cfg);
-    setQuestions(qs);
-    setOffline(off);
+    let qs: Question[] = [];
+    try {
+      const result = await fetchQuestions(cfg);
+      qs = result.questions;
+      setQuestions(qs);
+      setOffline(result.offline);
+    } catch {
+      setQuestions([]);
+      setOffline(true);
+    }
     setCurrentIndex(0);
     setRecords([]);
     setScore(0);
