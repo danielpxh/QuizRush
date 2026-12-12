@@ -1,10 +1,8 @@
-import { Redirect, Route } from 'react-router-dom';
+﻿import { Redirect, Route } from 'react-router-dom';
 import {
   IonApp,
-  IonContent,
   IonIcon,
   IonLabel,
-  IonPage,
   IonProgressBar,
   IonRouterOutlet,
   IonTabBar,
@@ -34,11 +32,8 @@ import History from './pages/History';
 import Settings from './pages/Settings';
 import Leaderboard from './pages/Leaderboard';
 
-/* Full-screen pages (no tab bar) stay code-split. Eager-importing them caused
-   IonRouterOutlet to instantiate every page on startup and stack a hidden page
-   (ion-page-hidden, z-index:101) over the visible Home content, producing a
-   black screen. Lazy imports mean only the matched route mounts. Each gets its
-   own Suspense so a suspending leaf never aborts other routes' matches. */
+/* The heavier full-screen pages stay code-split — they're only reached by an
+   explicit navigation, never as the very first deep-link paint of a tab. */
 const Quiz = lazy(() => import('./pages/Quiz'));
 const Results = lazy(() => import('./pages/Results'));
 const Account = lazy(() => import('./pages/Account'));
@@ -125,13 +120,7 @@ const Tabs: React.FC = () => {
   );
 };
 
-const RouteFallback: React.FC = () => (
-  <IonPage>
-    <IonContent>
-      <IonProgressBar type="indeterminate" />
-    </IonContent>
-  </IonPage>
-);
+const RouteFallback: React.FC = () => <IonProgressBar type="indeterminate" />;
 
 const App: React.FC = () => (
   <IonApp>
@@ -139,15 +128,11 @@ const App: React.FC = () => (
       <QuizProvider>
         <I18nProvider>
         <IonReactRouter>
-          {/* animated=false on the outer outlet prevents Ionic from stacking
-              and z-indexing all matched pages simultaneously, which caused a
-              hidden page (ion-page-hidden, z-index:101) to cover Home. The
-              inner tab outlet keeps its own transitions intact. */}
-          <IonRouterOutlet animated={false}>
-            {/* Full-screen routes (no tab bar). Lazy so only the matched
-                route mounts — prevents the stacking/black-screen issue.
-                Each has its own Suspense so a suspending leaf doesn't abort
-                other routes' initial matches. */}
+          <IonRouterOutlet>
+            {/* Full-screen routes (no tab bar). These are `exact` and come
+                FIRST so the outlet matches them before the tabs fallback.
+                Each lazy page gets its own Suspense so a suspending leaf never
+                aborts the outlet's route match for other paths. */}
             <Route exact path="/quiz">
               <Suspense fallback={<RouteFallback />}>
                 <Quiz />
