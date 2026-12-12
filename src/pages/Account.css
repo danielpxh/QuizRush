@@ -132,3 +132,33 @@
   padding: 1px 6px;
   border-radius: 6px;
 }
+
+/* --- Password strength bar --- */
+.qr-strength {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 20px 0;
+}
+
+.qr-strength-bar {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+}
+
+.qr-strength-segment {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--qr-border);
+  transition: background 0.25s ease;
+}
+
+.qr-strength-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  min-width: 56px;
+  text-align: right;
+  transition: color 0.25s ease;
+}

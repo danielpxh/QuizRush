@@ -18,7 +18,7 @@ import { JwtStrategy } from './jwt.strategy.js';
       useFactory: (config: ConfigService<AppConfig, true>) => ({
         secret: config.get('jwtSecret', { infer: true }),
         signOptions: {
-          expiresIn: config.get('jwtExpiresIn', { infer: true }),
+          expiresIn: config.get('jwtExpiresIn', { infer: true }) || '7d',
         },
       }),
     }),

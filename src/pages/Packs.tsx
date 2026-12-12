@@ -50,7 +50,7 @@ const Packs: React.FC = () => {
       <IonHeader>
         <IonToolbar>
           <IonButtons slot="start">
-            <IonBackButton defaultHref="/home" />
+            <IonBackButton defaultHref="/tabs/home" />
           </IonButtons>
           <IonTitle>My Packs</IonTitle>
           <IonButtons slot="end">

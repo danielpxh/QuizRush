@@ -50,7 +50,7 @@ const Results: React.FC = () => {
   const { lastResult, startQuiz, resetGame } = useQuiz();
   const [toast, setToast] = useState<string | null>(null);
 
-  if (!lastResult) return <Redirect to="/home" />;
+  if (!lastResult) return <Redirect to="/tabs/home" />;
 
   const { score, correctCount, total, totalTimeMs, bestStreak, records, config } =
     lastResult;
@@ -64,7 +64,7 @@ const Results: React.FC = () => {
     // Practice sessions aren't re-fetchable; send the player home to start one.
     if (isPractice) {
       resetGame();
-      router.push('/home', 'back', 'replace');
+      router.push('/tabs/home', 'back', 'replace');
       return;
     }
     const ok = await startQuiz(config);
@@ -73,7 +73,7 @@ const Results: React.FC = () => {
 
   const goHome = () => {
     resetGame();
-    router.push('/home', 'back', 'replace');
+    router.push('/tabs/home', 'back', 'replace');
   };
 
   const onShare = async () => {

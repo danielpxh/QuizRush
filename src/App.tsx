@@ -3,7 +3,6 @@ import {
   IonApp,
   IonIcon,
   IonLabel,
-  IonProgressBar,
   IonRouterOutlet,
   IonTabBar,
   IonTabButton,
@@ -17,28 +16,36 @@ import {
   settingsOutline,
   timeOutline
 } from 'ionicons/icons';
-import { lazy, Suspense } from 'react';
+import { lazy } from 'react';
 import { QuizProvider } from './context/QuizContext';
 import { AuthProvider } from './context/AuthContext';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 
-/* The tab shell and its four tab pages are imported eagerly so the inner
-   IonRouterOutlet's route structure exists on the first commit. Lazy-loading
-   them behind a shared Suspense caused deep links (e.g. /history) to render
-   blank until a manual refresh, because the suspending subtree aborted the
-   outlet's initial route match. */
+/* Tab pages — eagerly imported so the inner IonRouterOutlet's route
+   structure exists on the first commit (lazy + Suspense inside
+   IonRouterOutlet breaks deep-link first-paint). */
 import Home from './pages/Home';
 import History from './pages/History';
 import Settings from './pages/Settings';
 import Leaderboard from './pages/Leaderboard';
 
-/* The heavier full-screen pages stay code-split — they're only reached by an
-   explicit navigation, never as the very first deep-link paint of a tab. */
-const Quiz = lazy(() => import('./pages/Quiz'));
-const Results = lazy(() => import('./pages/Results'));
-const Account = lazy(() => import('./pages/Account'));
-const Packs = lazy(() => import('./pages/Packs'));
-const PackEditor = lazy(() => import('./pages/PackEditor'));
+/* Full-screen pages — pre-warmed lazy imports. We kick off the dynamic
+   import immediately so the chunk is in-flight before the user navigates.
+   We do NOT use Suspense inside IonRouterOutlet: Suspense's fallback
+   gets wrapped in an ion-page div at z-index:101 that is never cleaned up,
+   covering every page with a black overlay. Pre-warming means the lazy()
+   Promise resolves instantly and no fallback is ever needed. */
+const QuizModule       = import('./pages/Quiz');
+const ResultsModule    = import('./pages/Results');
+const AccountModule    = import('./pages/Account');
+const PacksModule      = import('./pages/Packs');
+const PackEditorModule = import('./pages/PackEditor');
+
+const Quiz       = lazy(() => QuizModule);
+const Results    = lazy(() => ResultsModule);
+const Account    = lazy(() => AccountModule);
+const Packs      = lazy(() => PacksModule);
+const PackEditor = lazy(() => PackEditorModule);
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/react/css/core.css';
@@ -56,118 +63,99 @@ import '@ionic/react/css/text-transformation.css';
 import '@ionic/react/css/flex-utils.css';
 import '@ionic/react/css/display.css';
 
-/**
- * Ionic Dark Mode
- * -----------------------------------------------------
- * The class-based palette lets the app's Settings control light/dark/system
- * by toggling the `ion-palette-dark` class on <html>.
- */
 import '@ionic/react/css/palettes/dark.class.css';
-
-/* Theme variables */
 import './theme/variables.css';
 
-// Disable Ionic's page/animation transitions when running under Cypress so the
-// DOM settles instantly (avoids element-detached races in e2e tests). Detected
-// via a localStorage flag the test sets before the app loads.
 const underTest =
   typeof window !== 'undefined' &&
   window.localStorage?.getItem('qr-e2e') === '1';
 
 setupIonicReact({ animated: !underTest });
 
-/** The tabbed sections of the app. */
+/**
+ * Tab shell — routes live under /tabs/* so the outer IonRouterOutlet's
+ * <Route path="/tabs"> never accidentally matches /quiz, /account etc.
+ * Tab buttons use /tabs/home etc.; the root / redirects here too.
+ */
 const Tabs: React.FC = () => {
   const { t } = useI18n();
   return (
-  <IonTabs>
-    <IonRouterOutlet>
-      <Route exact path="/home">
-        <Home />
-      </Route>
-      <Route exact path="/history">
-        <History />
-      </Route>
-      <Route exact path="/leaderboard">
-        <Leaderboard />
-      </Route>
-      <Route exact path="/settings">
-        <Settings />
-      </Route>
-      <Route exact path="/">
-        <Redirect to="/home" />
-      </Route>
-    </IonRouterOutlet>
-    <IonTabBar slot="bottom">
-      <IonTabButton tab="home" href="/home">
-        <IonIcon aria-hidden="true" icon={homeOutline} />
-        <IonLabel>{t('tab.home')}</IonLabel>
-      </IonTabButton>
-      <IonTabButton tab="leaderboard" href="/leaderboard">
-        <IonIcon aria-hidden="true" icon={podiumOutline} />
-        <IonLabel>{t('tab.ranks')}</IonLabel>
-      </IonTabButton>
-      <IonTabButton tab="history" href="/history">
-        <IonIcon aria-hidden="true" icon={timeOutline} />
-        <IonLabel>{t('tab.history')}</IonLabel>
-      </IonTabButton>
-      <IonTabButton tab="settings" href="/settings">
-        <IonIcon aria-hidden="true" icon={settingsOutline} />
-        <IonLabel>{t('tab.settings')}</IonLabel>
-      </IonTabButton>
-    </IonTabBar>
-  </IonTabs>
+    <IonTabs>
+      <IonRouterOutlet>
+        <Route exact path="/tabs/home">
+          <Home />
+        </Route>
+        <Route exact path="/tabs/history">
+          <History />
+        </Route>
+        <Route exact path="/tabs/leaderboard">
+          <Leaderboard />
+        </Route>
+        <Route exact path="/tabs/settings">
+          <Settings />
+        </Route>
+        <Route exact path="/tabs">
+          <Redirect to="/tabs/home" />
+        </Route>
+      </IonRouterOutlet>
+      <IonTabBar slot="bottom">
+        <IonTabButton tab="home" href="/tabs/home">
+          <IonIcon aria-hidden="true" icon={homeOutline} />
+          <IonLabel>{t('tab.home')}</IonLabel>
+        </IonTabButton>
+        <IonTabButton tab="leaderboard" href="/tabs/leaderboard">
+          <IonIcon aria-hidden="true" icon={podiumOutline} />
+          <IonLabel>{t('tab.ranks')}</IonLabel>
+        </IonTabButton>
+        <IonTabButton tab="history" href="/tabs/history">
+          <IonIcon aria-hidden="true" icon={timeOutline} />
+          <IonLabel>{t('tab.history')}</IonLabel>
+        </IonTabButton>
+        <IonTabButton tab="settings" href="/tabs/settings">
+          <IonIcon aria-hidden="true" icon={settingsOutline} />
+          <IonLabel>{t('tab.settings')}</IonLabel>
+        </IonTabButton>
+      </IonTabBar>
+    </IonTabs>
   );
 };
-
-const RouteFallback: React.FC = () => <IonProgressBar type="indeterminate" />;
 
 const App: React.FC = () => (
   <IonApp>
     <AuthProvider>
       <QuizProvider>
         <I18nProvider>
-        <IonReactRouter>
-          <IonRouterOutlet>
-            {/* Full-screen routes (no tab bar). These are `exact` and come
-                FIRST so the outlet matches them before the tabs fallback.
-                Each lazy page gets its own Suspense so a suspending leaf never
-                aborts the outlet's route match for other paths. */}
-            <Route exact path="/quiz">
-              <Suspense fallback={<RouteFallback />}>
+          <IonReactRouter>
+            <IonRouterOutlet>
+              {/* Full-screen routes — no tab bar, exact paths that cannot
+                  match /tabs/* so they never render alongside the tab shell. */}
+              <Route exact path="/quiz">
                 <Quiz />
-              </Suspense>
-            </Route>
-            <Route exact path="/results">
-              <Suspense fallback={<RouteFallback />}>
+              </Route>
+              <Route exact path="/results">
                 <Results />
-              </Suspense>
-            </Route>
-            <Route exact path="/account">
-              <Suspense fallback={<RouteFallback />}>
+              </Route>
+              <Route exact path="/account">
                 <Account />
-              </Suspense>
-            </Route>
-            <Route exact path="/packs">
-              <Suspense fallback={<RouteFallback />}>
+              </Route>
+              <Route exact path="/packs">
                 <Packs />
-              </Suspense>
-            </Route>
-            <Route exact path="/packs/:id">
-              <Suspense fallback={<RouteFallback />}>
+              </Route>
+              <Route exact path="/packs/:id">
                 <PackEditor />
-              </Suspense>
-            </Route>
-            {/* Tabbed app shell. A SINGLE non-exact route (placed last)
-                renders one Tabs instance; its inner IonRouterOutlet owns the
-                tab pages and the "/" -> "/home" redirect. The shell and its
-                tab pages are eagerly imported, so the inner outlet resolves
-                deep links on the first paint (no blank-until-refresh). */}
-            <Route path="/">
-              <Tabs />
-            </Route>
-          </IonRouterOutlet>
-        </IonReactRouter>
+              </Route>
+
+              {/* Tab shell — only matches /tabs and /tabs/* */}
+              <Route path="/tabs">
+                <Tabs />
+              </Route>
+
+              {/* Root redirect */}
+              <Route exact path="/">
+                <Redirect to="/tabs/home" />
+              </Route>
+            </IonRouterOutlet>
+          </IonReactRouter>
         </I18nProvider>
       </QuizProvider>
     </AuthProvider>

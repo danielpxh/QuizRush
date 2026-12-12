@@ -18,7 +18,7 @@ export interface AppConfig {
 export default (): AppConfig => ({
   port: parseInt(process.env.PORT ?? '3000', 10),
   jwtSecret: process.env.JWT_SECRET ?? 'dev-insecure-secret-change-me',
-  jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   database: {
     url: process.env.DATABASE_URL,
     host: process.env.DB_HOST ?? 'localhost',

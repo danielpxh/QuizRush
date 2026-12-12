@@ -18,7 +18,7 @@ import {
   IonTitle,
   IonToolbar,
 } from '@ionic/react';
-import { cloudOfflineOutline, logOutOutline } from 'ionicons/icons';
+import { cloudOfflineOutline, eyeOffOutline, eyeOutline, logOutOutline } from 'ionicons/icons';
 import { useState } from 'react';
 import Logo from '../components/Logo';
 import { useAuth } from '../context/AuthContext';
@@ -27,14 +27,32 @@ import './Account.css';
 
 type Mode = 'login' | 'register';
 
+/** 0–4 password strength score (zxcvbn-style but lightweight). */
+function passwordStrength(pw: string): number {
+  if (pw.length < 6) return 0;
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (pw.length >= 12) score++;
+  if (/[A-Z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  return Math.min(score, 4);
+}
+
+const STRENGTH_LABEL = ['Too short', 'Weak', 'Fair', 'Good', 'Strong'];
+const STRENGTH_COLOR = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#16a34a'];
+
 const Account: React.FC = () => {
   const { backendEnabled, user, initializing, login, register, logout } = useAuth();
   const [mode, setMode] = useState<Mode>('login');
   const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const strength = passwordStrength(password);
 
   const submit = async () => {
     setError(null);
@@ -68,11 +86,12 @@ const Account: React.FC = () => {
       <IonHeader>
         <IonToolbar>
           <IonButtons slot="start">
-            <IonBackButton defaultHref="/settings" />
+            <IonBackButton defaultHref="/tabs/settings" />
           </IonButtons>
           <IonTitle>Account</IonTitle>
         </IonToolbar>
       </IonHeader>
+
       <IonContent fullscreen>
         {initializing ? (
           <div className="qr-account-state">
@@ -84,15 +103,13 @@ const Account: React.FC = () => {
             <h2>Playing offline</h2>
             <p>
               Sign-in and the global leaderboard need the QuizRush server. Point{' '}
-              <code>VITE_API_BASE_URL</code> at it and restart to switch online
-              play on.
+              <code>VITE_API_BASE_URL</code> at it and restart to enable online
+              play.
             </p>
           </div>
         ) : user ? (
           <div className="qr-account-profile">
-            <div className="qr-account-avatar" aria-hidden="true">
-              {initial}
-            </div>
+            <div className="qr-account-avatar" aria-hidden="true">{initial}</div>
             <h2 className="qr-account-name">{user.displayName}</h2>
             <IonNote className="qr-account-email">{user.email}</IonNote>
             <IonButton
@@ -111,12 +128,12 @@ const Account: React.FC = () => {
             <div className="qr-auth-head">
               <Logo size={52} />
               <h1 className="qr-auth-title">
-                {mode === 'login' ? 'Welcome back' : 'Join the race'}
+                {mode === 'login' ? 'Welcome back' : 'Create account'}
               </h1>
               <p className="qr-auth-sub">
                 {mode === 'login'
-                  ? 'Sign in to pick up your streak and scores.'
-                  : 'Grab a name, save your scores, and climb the board.'}
+                  ? 'Sign in to save scores and climb the leaderboard.'
+                  : 'Pick a name, set a password, and start competing.'}
               </p>
             </div>
 
@@ -132,7 +149,7 @@ const Account: React.FC = () => {
                   <IonLabel>Sign in</IonLabel>
                 </IonSegmentButton>
                 <IonSegmentButton value="register">
-                  <IonLabel>Create account</IonLabel>
+                  <IonLabel>Register</IonLabel>
                 </IonSegmentButton>
               </IonSegment>
             </div>
@@ -143,11 +160,13 @@ const Account: React.FC = () => {
                   label="Email"
                   labelPlacement="floating"
                   type="email"
+                  inputmode="email"
                   autocomplete="email"
                   value={email}
                   onIonInput={(e) => setEmail(e.detail.value ?? '')}
                 />
               </IonItem>
+
               {mode === 'register' && (
                 <IonItem>
                   <IonInput
@@ -159,25 +178,49 @@ const Account: React.FC = () => {
                   />
                 </IonItem>
               )}
+
               <IonItem>
                 <IonInput
                   label="Password"
                   labelPlacement="floating"
-                  type="password"
-                  autocomplete={
-                    mode === 'login' ? 'current-password' : 'new-password'
-                  }
+                  type={showPassword ? 'text' : 'password'}
+                  autocomplete={mode === 'login' ? 'current-password' : 'new-password'}
                   value={password}
                   onIonInput={(e) => setPassword(e.detail.value ?? '')}
                 />
+                <IonButton
+                  slot="end"
+                  fill="clear"
+                  size="small"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword((v) => !v)}
+                >
+                  <IonIcon icon={showPassword ? eyeOffOutline : eyeOutline} />
+                </IonButton>
               </IonItem>
             </IonList>
 
-            {mode === 'register' && (
-              <IonNote className="qr-auth-hint">
-                Pick a display name of 3 or more characters and a password of at
-                least 8.
-              </IonNote>
+            {/* Password strength bar — only on register */}
+            {mode === 'register' && password.length > 0 && (
+              <div className="qr-strength">
+                <div className="qr-strength-bar">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div
+                      key={i}
+                      className="qr-strength-segment"
+                      style={{
+                        background: i < strength ? STRENGTH_COLOR[strength] : undefined,
+                      }}
+                    />
+                  ))}
+                </div>
+                <span
+                  className="qr-strength-label"
+                  style={{ color: STRENGTH_COLOR[strength] }}
+                >
+                  {STRENGTH_LABEL[strength]}
+                </span>
+              </div>
             )}
 
             {error && (
@@ -202,8 +245,14 @@ const Account: React.FC = () => {
                 )}
               </IonButton>
             </div>
+
+            {mode === 'register' && (
+              <IonNote className="qr-auth-hint">
+                Min. 8 characters for the password · 3+ for the display name.
+              </IonNote>
+            )}
           </div>
-        ) /* !initializing */ }
+        )}
       </IonContent>
     </IonPage>
   );

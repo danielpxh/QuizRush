@@ -100,7 +100,7 @@ const Quiz: React.FC = () => {
   // and leaves the content area blank under the tab bar).
   const noQuiz = total === 0 && !finished;
   useEffect(() => {
-    if (noQuiz) router.push('/home', 'back', 'replace');
+    if (noQuiz) router.push('/tabs/home', 'back', 'replace');
   }, [noQuiz, router]);
 
   const commitAnswer = (choice: string | null) => {
@@ -117,7 +117,7 @@ const Quiz: React.FC = () => {
   const quit = () => {
     clearTimeout(advanceTimer.current);
     resetGame();
-    router.push('/home', 'back', 'replace');
+    router.push('/tabs/home', 'back', 'replace');
   };
 
   const answerState = useMemo(
