@@ -17,6 +17,7 @@
     "migration:run": "typeorm-ts-node-esm migration:run -d src/database/data-source.ts",
     "migration:revert": "typeorm-ts-node-esm migration:revert -d src/database/data-source.ts",
     "migration:generate": "typeorm-ts-node-esm migration:generate -d src/database/data-source.ts",
+    "seed:questions": "node --loader ts-node/esm scripts/seed-questions.ts",
     "lint": "oxlint --type-aware src/ test/",
     "test": "vitest run",
     "test:watch": "vitest",

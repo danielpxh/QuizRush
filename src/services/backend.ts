@@ -160,3 +160,36 @@ export function fetchLeaderboard(
 ): Promise<LeaderboardEntry[]> {
   return request<LeaderboardEntry[]>(`/leaderboard?period=${period}`);
 }
+
+// --- Questions (served from our DB, not OpenTDB directly) ---
+
+export interface BackendQuestion {
+  id: string;
+  categoryId: number;
+  categoryName: string;
+  type: string;
+  difficulty: string;
+  question: string;
+  correctAnswer: string;
+  incorrectAnswers: string[];
+}
+
+/**
+ * Fetch questions from the QuizRush backend database.
+ * Falls back gracefully (throws ApiError) if the backend is not configured or
+ * returns an error, so the caller can fall through to OpenTDB / local bank.
+ */
+export function fetchQuestionsFromBackend(
+  amount: number,
+  categoryId: number,
+  difficulty: string,
+  type: string,
+): Promise<BackendQuestion[]> {
+  const params = new URLSearchParams({
+    amount: String(amount),
+    categoryId: String(categoryId),
+    difficulty,
+    type,
+  });
+  return request<BackendQuestion[]>(`/questions?${params.toString()}`);
+}

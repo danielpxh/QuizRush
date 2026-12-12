@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import type { AppConfig } from '../config/configuration.js';
 import { Score } from '../scores/score.entity.js';
 import { User } from '../users/user.entity.js';
+import { Question } from '../questions/question.entity.js';
 
 @Module({
   imports: [
@@ -14,7 +15,7 @@ import { User } from '../users/user.entity.js';
         const db = config.get('database', { infer: true });
         const common = {
           type: 'postgres' as const,
-          entities: [User, Score],
+          entities: [User, Score, Question],
           synchronize: db.synchronize,
           autoLoadEntities: true,
           // Cloud providers present certs that aren't in the default CA list;

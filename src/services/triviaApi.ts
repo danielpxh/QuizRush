@@ -5,6 +5,10 @@ import {
   loadSessionToken,
   saveSessionToken
 } from './storage';
+import {
+  fetchQuestionsFromBackend,
+  isBackendConfigured,
+} from './backend';
 
 const API_BASE = 'https://opentdb.com';
 
@@ -49,7 +53,7 @@ export const CATEGORIES: Category[] = [
   { id: 27, name: 'Animals' }
 ];
 
-/** Decode HTML entities returned by the API (e.g. &quot; &#039;). */
+/** Decode HTML entities returned by the OpenTDB API (e.g. &quot; &#039;). */
 function decodeHtml(input: string): string {
   const el = typeof document !== 'undefined' ? document.createElement('textarea') : null;
   if (!el) return input;
@@ -81,6 +85,34 @@ function normalize(raw: RawQuestion): Question {
     question: decodeHtml(raw.question),
     correctAnswer: correct,
     answers
+  };
+}
+
+/**
+ * Normalize a question returned by the QuizRush backend.
+ * The backend already HTML-decoded the text at seed time, so no second pass.
+ */
+function normalizeBackend(raw: {
+  id: string;
+  categoryName: string;
+  type: string;
+  difficulty: string;
+  question: string;
+  correctAnswer: string;
+  incorrectAnswers: string[];
+}): Question {
+  const answers =
+    raw.type === 'boolean'
+      ? ['True', 'False']
+      : shuffle([raw.correctAnswer, ...raw.incorrectAnswers]);
+  return {
+    id: `bq_${raw.id}`,
+    category: raw.categoryName,
+    type: raw.type as 'multiple' | 'boolean',
+    difficulty: raw.difficulty as Difficulty,
+    question: raw.question,
+    correctAnswer: raw.correctAnswer,
+    answers,
   };
 }
 
@@ -166,21 +198,25 @@ function poolKey(config: QuizConfig): string {
 
 /**
  * In-memory pool of pre-fetched, already-normalized questions keyed by config.
- * Serving replays from here avoids hitting the rate-limited API on quick
- * restarts ("Play again") and lets us prefetch the next batch in the background.
+ * Serving replays from here avoids hitting any source on quick restarts
+ * ("Play again") and lets us prefetch the next batch in the background.
  */
 const questionPool = new Map<string, Question[]>();
 /** Tracks an in-flight prefetch per key so we never stack duplicate requests. */
 const prefetchInFlight = new Map<string, Promise<void>>();
 
-/** How many questions to request per network call (over-fetch to fill the pool). */
-const BATCH_SIZE = 20;
-/** Open Trivia DB allows ~one request every 5s; back off a bit above that. */
-const RATE_LIMIT_BACKOFF_MS = 5200;
-const MAX_RATE_LIMIT_RETRIES = 2;
+/**
+ * How many questions to request per network call.
+ * OpenTDB allows max 50; we use 50 to stay within that limit and minimise
+ * the number of calls we make.
+ */
+const BATCH_SIZE = 50;
+/** OpenTDB allows ~one request every 5s; back off a bit above that. */
+const RATE_LIMIT_BACKOFF_MS = 5500;
+const MAX_RATE_LIMIT_RETRIES = 1; // fail fast — backend DB is the primary anyway
 
-/** Raw API call for a batch, applying the session token. */
-async function callApi(config: QuizConfig, amount: number): Promise<ApiResponse> {
+/** Raw OpenTDB API call for a batch, applying the session token. */
+async function callOpenTDB(config: QuizConfig, amount: number): Promise<ApiResponse> {
   const params = new URLSearchParams({ amount: String(amount) });
   if (config.categoryId > 0) params.set('category', String(config.categoryId));
   if (config.difficulty !== 'any') {
@@ -193,34 +229,33 @@ async function callApi(config: QuizConfig, amount: number): Promise<ApiResponse>
 }
 
 /**
- * Fetch a batch from the API, transparently handling token exhaustion/expiry
+ * Fetch a batch from OpenTDB, transparently handling token exhaustion/expiry
  * and rate limiting (with backoff + retry). Returns normalized questions.
- * Throws on unrecoverable failure so the caller can fall back offline.
+ * Throws on unrecoverable failure so the caller can fall back further.
  */
-async function fetchBatch(config: QuizConfig, amount: number): Promise<Question[]> {
+async function fetchBatchFromOpenTDB(config: QuizConfig, amount: number): Promise<Question[]> {
   for (let attempt = 0; attempt <= MAX_RATE_LIMIT_RETRIES; attempt++) {
     try {
-      let data = await callApi(config, amount);
+      let data = await callOpenTDB(config, amount);
 
       if (data.response_code === RC_TOKEN_EMPTY) {
         const existing = await loadSessionToken();
         if (existing) {
           await resetToken(existing);
-          data = await callApi(config, amount);
+          data = await callOpenTDB(config, amount);
         }
       }
 
       if (data.response_code === RC_TOKEN_NOT_FOUND) {
         await clearSessionToken();
         await requestToken();
-        data = await callApi(config, amount);
+        data = await callOpenTDB(config, amount);
       }
 
       if (data.response_code === RC_RATE_LIMIT) throw new RateLimitError();
 
       if (data.response_code === RC_NO_RESULTS) {
-        // Not enough questions for these filters — retry smaller before failing.
-        if (amount > 1) return fetchBatch(config, Math.max(1, Math.floor(amount / 2)));
+        if (amount > 1) return fetchBatchFromOpenTDB(config, Math.max(1, Math.floor(amount / 2)));
         throw new Error('no results');
       }
 
@@ -240,6 +275,26 @@ async function fetchBatch(config: QuizConfig, amount: number): Promise<Question[
   throw new Error('exhausted retries');
 }
 
+/**
+ * Try to fill `amount` questions from the QuizRush backend database.
+ * Returns an empty array (not throws) on any failure so callers fall through.
+ */
+async function fetchFromBackend(config: QuizConfig, amount: number): Promise<Question[]> {
+  if (!isBackendConfigured()) return [];
+  try {
+    const rows = await fetchQuestionsFromBackend(
+      amount,
+      config.categoryId,
+      config.difficulty === 'any' ? 'any' : (config.difficulty as string),
+      config.type === 'any' ? 'any' : config.type,
+    );
+    if (!rows.length) return [];
+    return rows.map(normalizeBackend);
+  } catch {
+    return [];
+  }
+}
+
 /** Fill the pool for a config in the background (best-effort, deduplicated). */
 function prefetch(config: QuizConfig): void {
   const key = poolKey(config);
@@ -247,11 +302,17 @@ function prefetch(config: QuizConfig): void {
   const have = questionPool.get(key)?.length ?? 0;
   if (have >= BATCH_SIZE) return;
 
-  const job = fetchBatch(config, BATCH_SIZE)
-    .then((qs) => {
+  const job = (async () => {
+    // Try backend first, then OpenTDB.
+    let qs = await fetchFromBackend(config, BATCH_SIZE);
+    if (!qs.length) {
+      qs = await fetchBatchFromOpenTDB(config, BATCH_SIZE).catch(() => []);
+    }
+    if (qs.length) {
       const existing = questionPool.get(key) ?? [];
       questionPool.set(key, [...existing, ...qs]);
-    })
+    }
+  })()
     .catch(() => undefined)
     .finally(() => prefetchInFlight.delete(key));
 
@@ -259,16 +320,19 @@ function prefetch(config: QuizConfig): void {
 }
 
 /**
- * Fetch questions for a quiz. Serves from the in-memory pool first; on a miss
- * it fetches a batch (with rate-limit backoff), serves the requested amount,
- * keeps the remainder pooled, and schedules a background refill. Falls back to
- * the local bank on any unrecoverable failure so a quiz can always start.
+ * Fetch questions for a quiz.
+ *
+ * Priority:
+ *   1. In-memory pool (zero network, fastest)
+ *   2. QuizRush backend DB  (no OpenTDB rate limit)
+ *   3. OpenTDB directly     (client IP limit, with backoff)
+ *   4. Local fallback bank  (always works, offline-safe)
  */
 export async function fetchQuestions(config: QuizConfig): Promise<FetchResult> {
   const key = poolKey(config);
   const pooled = questionPool.get(key) ?? [];
 
-  // Serve from the pool when we have enough already.
+  // 1. Serve from pool when we have enough already.
   if (pooled.length >= config.amount) {
     const served = pooled.slice(0, config.amount);
     questionPool.set(key, pooled.slice(config.amount));
@@ -276,15 +340,25 @@ export async function fetchQuestions(config: QuizConfig): Promise<FetchResult> {
     return { questions: served, offline: false };
   }
 
+  // 2. Try backend DB (no rate limit, decodes HTML at seed time).
+  const backendQs = await fetchFromBackend(config, Math.max(config.amount, BATCH_SIZE));
+  if (backendQs.length >= config.amount) {
+    const served = backendQs.slice(0, config.amount);
+    // Bank the rest in the pool.
+    questionPool.set(key, [...pooled, ...backendQs.slice(config.amount)]);
+    return { questions: served, offline: false };
+  }
+
+  // 3. Try OpenTDB directly (client-side, so each user has their own 5s quota).
   try {
     const amount = Math.max(config.amount, BATCH_SIZE);
-    const batch = await fetchBatch(config, amount);
+    const batch = await fetchBatchFromOpenTDB(config, amount);
     const combined = [...pooled, ...batch];
     const served = combined.slice(0, config.amount);
     questionPool.set(key, combined.slice(config.amount));
     return { questions: served, offline: false };
   } catch {
-    // If the pool has *some* questions, use them before going fully offline.
+    // 4. Local fallback — if the pool has some, combine with local bank.
     if (pooled.length > 0) {
       questionPool.set(key, []);
       const served = [...pooled, ...localFallback(config)].slice(0, config.amount);

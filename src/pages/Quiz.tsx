@@ -19,7 +19,6 @@ import {
   playOutline
 } from 'ionicons/icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Redirect } from 'react-router-dom';
 import AnswerButton from '../components/AnswerButton';
 import Timer from '../components/Timer';
 import { useQuiz } from '../context/QuizContext';
@@ -95,6 +94,15 @@ const Quiz: React.FC = () => {
 
   useEffect(() => () => clearTimeout(advanceTimer.current), []);
 
+  // On a cold/direct load of /quiz no quiz has been started, so there are no
+  // questions. Send the user home via the Ionic router (a bare <Redirect> in
+  // the outer outlet can't resolve /home, which is owned by the tab outlet,
+  // and leaves the content area blank under the tab bar).
+  const noQuiz = total === 0 && !finished;
+  useEffect(() => {
+    if (noQuiz) router.push('/home', 'back', 'replace');
+  }, [noQuiz, router]);
+
   const commitAnswer = (choice: string | null) => {
     if (locked) return;
     setLocked(true);
@@ -123,8 +131,7 @@ const Quiz: React.FC = () => {
     [locked, question, selected]
   );
 
-  if (total === 0 && !finished) return <Redirect to="/home" />;
-  if (finished || !question) {
+  if (noQuiz || finished || !question) {
     // Results effect handles navigation; render nothing meanwhile.
     return (
       <IonPage>

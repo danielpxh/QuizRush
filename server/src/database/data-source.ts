@@ -3,6 +3,7 @@ import { config as loadEnv } from 'dotenv';
 import { DataSource } from 'typeorm';
 import { Score } from '../scores/score.entity.js';
 import { User } from '../users/user.entity.js';
+import { Question } from '../questions/question.entity.js';
 
 // The migration CLI runs outside Nest, so load .env ourselves.
 loadEnv();
@@ -27,6 +28,6 @@ export default new DataSource({
   ...(url || process.env.DB_SSL === 'true'
     ? { ssl: { rejectUnauthorized: false } }
     : {}),
-  entities: [User, Score],
+  entities: [User, Score, Question],
   migrations: ['src/database/migrations/*.ts'],
 });

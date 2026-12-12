@@ -3,7 +3,6 @@ import {
   IonApp,
   IonIcon,
   IonLabel,
-  IonProgressBar,
   IonRouterOutlet,
   IonTabBar,
   IonTabButton,
@@ -17,7 +16,6 @@ import {
   settingsOutline,
   timeOutline
 } from 'ionicons/icons';
-import { lazy, Suspense } from 'react';
 import { QuizProvider } from './context/QuizContext';
 import { AuthProvider } from './context/AuthContext';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
@@ -32,13 +30,17 @@ import History from './pages/History';
 import Settings from './pages/Settings';
 import Leaderboard from './pages/Leaderboard';
 
-/* The heavier full-screen pages stay code-split — they're only reached by an
-   explicit navigation, never as the very first deep-link paint of a tab. */
-const Quiz = lazy(() => import('./pages/Quiz'));
-const Results = lazy(() => import('./pages/Results'));
-const Account = lazy(() => import('./pages/Account'));
-const Packs = lazy(() => import('./pages/Packs'));
-const PackEditor = lazy(() => import('./pages/PackEditor'));
+/* The full-screen pages are also imported eagerly. They used to be
+   React.lazy, but a lazy route is the FIRST paint on a cold deep link
+   (e.g. opening /quiz or /account directly), and a suspending leaf resolving
+   after IonRouterOutlet's initial match left the content area blank under the
+   tab bar until a manual refresh — the same class of bug the tab pages hit.
+   Eager imports keep the route structure present on the first commit. */
+import Quiz from './pages/Quiz';
+import Results from './pages/Results';
+import Account from './pages/Account';
+import Packs from './pages/Packs';
+import PackEditor from './pages/PackEditor';
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/react/css/core.css';
@@ -120,8 +122,6 @@ const Tabs: React.FC = () => {
   );
 };
 
-const RouteFallback: React.FC = () => <IonProgressBar type="indeterminate" />;
-
 const App: React.FC = () => (
   <IonApp>
     <AuthProvider>
@@ -131,32 +131,22 @@ const App: React.FC = () => (
           <IonRouterOutlet>
             {/* Full-screen routes (no tab bar). These are `exact` and come
                 FIRST so the outlet matches them before the tabs fallback.
-                Each lazy page gets its own Suspense so a suspending leaf never
-                aborts the outlet's route match for other paths. */}
+                Eagerly imported so a cold deep link paints the page on the
+                first commit instead of a blank content area under the tabs. */}
             <Route exact path="/quiz">
-              <Suspense fallback={<RouteFallback />}>
-                <Quiz />
-              </Suspense>
+              <Quiz />
             </Route>
             <Route exact path="/results">
-              <Suspense fallback={<RouteFallback />}>
-                <Results />
-              </Suspense>
+              <Results />
             </Route>
             <Route exact path="/account">
-              <Suspense fallback={<RouteFallback />}>
-                <Account />
-              </Suspense>
+              <Account />
             </Route>
             <Route exact path="/packs">
-              <Suspense fallback={<RouteFallback />}>
-                <Packs />
-              </Suspense>
+              <Packs />
             </Route>
             <Route exact path="/packs/:id">
-              <Suspense fallback={<RouteFallback />}>
-                <PackEditor />
-              </Suspense>
+              <PackEditor />
             </Route>
             {/* Tabbed app shell. A SINGLE non-exact route (placed last)
                 renders one Tabs instance; its inner IonRouterOutlet owns the
