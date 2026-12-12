@@ -208,3 +208,37 @@ export function updateProfile(
     token,
   });
 }
+
+// --- Shared results (public shareable snapshots) ---
+
+export interface SharedResultPayload {
+  score: number;
+  correctCount: number;
+  total: number;
+  bestStreak: number;
+  totalTimeMs: number;
+  categoryName: string;
+  difficulty: string;
+  mode: string;
+  displayName?: string;
+}
+
+export interface SharedResultData extends SharedResultPayload {
+  id: string;
+  createdAt: string;
+}
+
+/** Save a public snapshot and return its UUID. No auth required. */
+export function createSharedResult(
+  payload: SharedResultPayload,
+): Promise<{ id: string }> {
+  return request<{ id: string }>('/scores/share', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+/** Fetch a snapshot by UUID (used by the in-app share page). */
+export function getSharedResult(id: string): Promise<SharedResultData> {
+  return request<SharedResultData>(`/scores/share/${id}`);
+}

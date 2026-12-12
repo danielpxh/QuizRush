@@ -9,7 +9,6 @@ import {
   IonNote,
   IonPage,
   IonText,
-  IonTitle,
   IonToast,
   IonToolbar,
   useIonRouter
@@ -27,6 +26,7 @@ import { useState } from 'react';
 import { Redirect } from 'react-router-dom';
 import Logo from '../components/Logo';
 import { useQuiz } from '../context/QuizContext';
+import { useAuth } from '../context/AuthContext';
 import { accuracy } from '../services/scoring';
 import { shareResult } from '../services/share';
 import './Results.css';
@@ -49,6 +49,7 @@ function medal(pct: number): { emoji: string; title: string } {
 const Results: React.FC = () => {
   const router = useIonRouter();
   const { lastResult, startQuiz, resetGame } = useQuiz();
+  const { user } = useAuth();
   const [toast, setToast] = useState<string | null>(null);
 
   if (!lastResult) return <Redirect to="/tabs/home" />;
@@ -74,9 +75,14 @@ const Results: React.FC = () => {
   };
 
   const onShare = async () => {
-    const outcome = await shareResult(lastResult);
-    if (outcome.method === 'clipboard') setToast('Score + link copied to clipboard');
-    else if (!outcome.shared) setToast('Sharing not available on this device');
+    const outcome = await shareResult(lastResult, user?.displayName ?? undefined);
+    if (outcome.method === 'clipboard') {
+      setToast(outcome.shareId
+        ? 'Link copied to clipboard — share it anywhere!'
+        : 'Score copied to clipboard');
+    } else if (!outcome.shared) {
+      setToast('Sharing not available on this device');
+    }
   };
 
   return (

@@ -35,17 +35,19 @@ import Leaderboard from './pages/Leaderboard';
    gets wrapped in an ion-page div at z-index:101 that is never cleaned up,
    covering every page with a black overlay. Pre-warming means the lazy()
    Promise resolves instantly and no fallback is ever needed. */
-const QuizModule       = import('./pages/Quiz');
-const ResultsModule    = import('./pages/Results');
-const AccountModule    = import('./pages/Account');
-const PacksModule      = import('./pages/Packs');
-const PackEditorModule = import('./pages/PackEditor');
+const QuizModule          = import('./pages/Quiz');
+const ResultsModule       = import('./pages/Results');
+const AccountModule       = import('./pages/Account');
+const PacksModule         = import('./pages/Packs');
+const PackEditorModule    = import('./pages/PackEditor');
+const SharedResultModule  = import('./pages/SharedResult');
 
-const Quiz       = lazy(() => QuizModule);
-const Results    = lazy(() => ResultsModule);
-const Account    = lazy(() => AccountModule);
-const Packs      = lazy(() => PacksModule);
-const PackEditor = lazy(() => PackEditorModule);
+const Quiz          = lazy(() => QuizModule);
+const Results       = lazy(() => ResultsModule);
+const Account       = lazy(() => AccountModule);
+const Packs         = lazy(() => PacksModule);
+const PackEditor    = lazy(() => PackEditorModule);
+const SharedResult  = lazy(() => SharedResultModule);
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/react/css/core.css';
@@ -143,6 +145,11 @@ const App: React.FC = () => (
               </Route>
               <Route exact path="/packs/:id">
                 <PackEditor />
+              </Route>
+
+              {/* Public shared result page */}
+              <Route exact path="/share/:id">
+                <SharedResult />
               </Route>
 
               {/* Tab shell — only matches /tabs and /tabs/* */}

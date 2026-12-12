@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { config as loadEnv } from 'dotenv';
 import { DataSource } from 'typeorm';
 import { Score } from '../scores/score.entity.js';
+import { SharedResult } from '../scores/shared-result.entity.js';
 import { User } from '../users/user.entity.js';
 import { Question } from '../questions/question.entity.js';
 
@@ -28,6 +29,6 @@ export default new DataSource({
   ...(url || process.env.DB_SSL === 'true'
     ? { ssl: { rejectUnauthorized: false } }
     : {}),
-  entities: [User, Score, Question],
+  entities: [User, Score, SharedResult, Question],
   migrations: ['src/database/migrations/*.ts'],
 });
