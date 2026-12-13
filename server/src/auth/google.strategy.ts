@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { Strategy, type VerifyCallback, type Profile } from 'passport-google-oauth20';
@@ -15,8 +15,21 @@ export interface GoogleProfile {
 
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
+  private static readonly logger = new Logger(GoogleStrategy.name);
+
   constructor(config: ConfigService<AppConfig, true>) {
     const googleCfg = config.get('google', { infer: true });
+
+    if (!googleCfg.clientId || !googleCfg.clientSecret) {
+      GoogleStrategy.logger.warn(
+        'GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is not set — Google OAuth is disabled.',
+      );
+      // Provide dummy values so passport-oauth2 does not throw during instantiation.
+      // The /auth/google endpoints will simply be non-functional until real creds are set.
+      super({ clientID: 'disabled', clientSecret: 'disabled', callbackURL: '/' });
+      return;
+    }
+
     super({
       clientID: googleCfg.clientId,
       clientSecret: googleCfg.clientSecret,
