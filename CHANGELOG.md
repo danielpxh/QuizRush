@@ -8,6 +8,10 @@ Written from a developer perspective — what changed, why, and what was fixed.
 ## [Unreleased] — auth extensions + data isolation
 
 ### Added
+- **JWT token revocation** — added `token_issued_after` column (integer, Unix seconds, default 0) to `users`. `JwtStrategy.validate()` now rejects any token where `iat < user.tokenIssuedAfter`. `AuthService` bumps this timestamp whenever a password changes (via profile update or password reset), immediately invalidating all existing sessions on all devices. `POST /api/auth/revoke-sessions` (JWT-guarded) lets a user manually bump the timestamp — "log out all devices". `AuthContext.logoutAllDevices()` calls the endpoint then clears the local session. Account sign-out alert has a new "Log out all devices" option.
+- **DB migration** `1733900000004-TokenRevocation` — adds `token_issued_after` column.
+
+### Added
 - **Forgot / reset password** — `POST /api/auth/forgot-password` accepts an email, generates a 32-byte random token, stores its SHA-256 hash + 1-hour expiry on the user row, and sends a reset link via Resend. `POST /api/auth/reset-password` validates the token hash, sets the new password, and clears the token. The endpoint always returns the same response regardless of whether the email exists (no user enumeration).
 - **Resend email integration** — `MailService` wraps the Resend SDK. Configured via `RESEND_API_KEY` and `RESEND_FROM`. Email errors are caught and logged without rethrowing.
 - **Username or email login** — `LoginDto.identifier` replaces `LoginDto.email`. The service detects email vs display name by the presence of `@`. Frontend label changes to "Email or username" on the sign-in form.
