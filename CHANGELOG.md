@@ -9,6 +9,7 @@ Written from a developer perspective — what changed, why, and what was fixed.
 
 ### Added
 - **Android platform** — ran `npx cap add android` to generate the native Android project under `android/`. App ID `io.quizrush.app`, targets all 6 Capacitor plugins (app, haptics, keyboard, preferences, share, status-bar).
+- **GitHub Actions CI** — `.github/workflows/android-build.yml` builds a debug APK on every push to `main` and on manual trigger. Steps: Node 22 + Java 17 setup → `npm ci` → `npm run build` → `npx cap sync android` → `./gradlew assembleDebug`. APK uploaded as a downloadable artifact (`quizrush-debug-{run_number}`) retained for 30 days. `VITE_API_BASE_URL` falls back to the production Railway URL if the GitHub secret is not set.
 
 ### Changed
 - **Capacitor upgraded to `^7.6.11`** — `@capacitor/core`, `@capacitor/ios`, `@capacitor/android`, and `@capacitor/cli` all pinned to `^7.6.11` to satisfy peer dependency requirements for the Android package.
