@@ -5,6 +5,37 @@ Written from a developer perspective — what changed, why, and what was fixed.
 
 ---
 
+## [Unreleased] — auth extensions + data isolation
+
+### Added
+- **Forgot / reset password** — `POST /api/auth/forgot-password` accepts an email, generates a 32-byte random token, stores its SHA-256 hash + 1-hour expiry on the user row, and sends a reset link via Resend. `POST /api/auth/reset-password` validates the token hash, sets the new password, and clears the token. The endpoint always returns the same response regardless of whether the email exists (no user enumeration).
+- **Resend email integration** — `MailService` wraps the Resend SDK. Configured via `RESEND_API_KEY` and `RESEND_FROM`. Email errors are caught and logged without rethrowing.
+- **Username or email login** — `LoginDto.identifier` replaces `LoginDto.email`. The service detects email vs display name by the presence of `@`. Frontend label changes to "Email or username" on the sign-in form.
+- **Google OAuth** — `passport-google-oauth20` strategy, `GET /api/auth/google` → Google consent screen, `GET /api/auth/google/callback` → resolves profile, finds/creates/links the account, redirects to `APP_URL/auth/callback?token=...`. Account linking: matching email auto-links an existing account. Google-only accounts have `passwordHash = null`.
+- **`AuthCallback` page** (`src/pages/AuthCallback.tsx`) — `/auth/callback` route picks up Google redirect params, saves session, pushes to home.
+- **`ForgotPassword` page** (`src/pages/ForgotPassword.tsx`) — email input with sent-confirmation state.
+- **`ResetPassword` page** (`src/pages/ResetPassword.tsx`) — reads token from query string, password strength bar, redirects to sign-in on success.
+- **"Forgot password?" link** and **"Continue with Google" button** added to the Account sign-in form.
+- **DB migration** `1733900000003-AuthExtensions` — adds `reset_password_token`, `reset_password_expires`, `google_id` columns; makes `password_hash` nullable.
+- **`AppConfig`** extended with `resend`, `google`, and `appUrl` config keys.
+
+### Fixed
+- **`GoogleStrategy` crash on missing credentials** — the strategy previously threw `OAuth2Strategy requires a clientID option` on startup when `GOOGLE_CLIENT_ID` was not set in the environment (e.g. Railway before vars were configured). Now detects missing credentials, logs a warning, and uses placeholder values so the server boots normally. Google endpoints remain non-functional until real creds are set.
+- **Per-user local data isolation** — all Capacitor Preferences keys are now namespaced by `userId` (e.g. `quizrush.history.<userId>`). Previously all users on the same device shared a single flat keyspace, so logging out Account A and into Account B would show Account A's history. Guest sessions (not signed in) continue to use the legacy flat keys so existing data is preserved. `QuizContext` reloads all persisted data automatically whenever `user.id` changes.
+
+### Changed
+- `User` entity — `passwordHash` is now `nullable: true`. New fields: `resetPasswordToken`, `resetPasswordExpires`, `googleId`.
+- `UsersService` — added `findByGoogleId`, `findByResetToken`. `create()` accepts optional `passwordHash` and `googleId`.
+- `AuthModule` — registers `GoogleStrategy` and `MailService`.
+- `LoginDto` — `email` replaced by `identifier` (email or display name).
+- `AuthService.login()` — branches on `@` to call `findByEmail` or `findByDisplayName`.
+- `AuthContext` — `login(email, ...)` → `login(identifier, ...)`, added `forgotPassword`, `resetPassword`, `handleGoogleCallback`.
+- `backend.ts` — `login({ email })` → `login({ identifier })`, added `forgotPassword`, `resetPassword`, `getGoogleAuthUrl`, `parseGoogleCallback`.
+- `QuizContext` — now reads `user.id` from `AuthContext` and passes it to every storage call. `useEffect` dependency on `userId` triggers a full data reload on account switch.
+- `storage.ts` — all storage functions accept an optional `userId` parameter. Keys are namespaced when a `userId` is provided.
+
+---
+
 ## [Unreleased] — routing + infrastructure polish
 
 ### Fixed
