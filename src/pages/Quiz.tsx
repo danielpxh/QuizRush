@@ -107,9 +107,13 @@ const Quiz: React.FC = () => {
   useEffect(() => {
     if (noQuiz && !navigatingAway.current) {
       navigatingAway.current = true;
-      router.push('/tabs/home', 'root', 'replace');
+      // Use window.location instead of router.push — Ionic's router loses
+      // track of the outlet state when navigating 'root' across nested outlets,
+      // leaving the outer IonRouterOutlet with aria-hidden and a blank screen.
+      // A hard navigation gives a clean slate every time.
+      window.location.replace('/tabs/home');
     }
-  }, [noQuiz, router]);
+  }, [noQuiz]);
 
   const commitAnswer = (choice: string | null) => {
     if (locked) return;
@@ -126,7 +130,7 @@ const Quiz: React.FC = () => {
     clearTimeout(advanceTimer.current);
     navigatingAway.current = true;
     resetGame();
-    router.push('/tabs/home', 'root', 'replace');
+    window.location.replace('/tabs/home');
   };
 
   const answerState = useMemo(
