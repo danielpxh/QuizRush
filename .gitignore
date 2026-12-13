@@ -20,8 +20,8 @@
 .env.production.local
 /.nx
 /.nx/cache
-/.vscode/*
-!/.vscode/extensions.json
+.vscode/
+.kiro/
 .idea
 
 npm-debug.log*
