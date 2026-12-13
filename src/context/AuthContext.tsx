@@ -15,6 +15,7 @@ import {
   updateProfile as apiUpdateProfile,
   forgotPassword as apiForgotPassword,
   resetPassword as apiResetPassword,
+  revokeAllSessions as apiRevokeAllSessions,
   parseGoogleCallback,
   submitScore,
   toScorePayload,
@@ -31,6 +32,8 @@ interface AuthContextValue {
   login: (identifier: string, password: string, rememberMe?: boolean) => Promise<void>;
   register: (email: string, displayName: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  /** Revoke all sessions server-side then log out locally. */
+  logoutAllDevices: () => Promise<void>;
   updateProfile: (payload: UpdateProfilePayload) => Promise<void>;
   forgotPassword: (email: string) => Promise<string>;
   resetPassword: (token: string, password: string) => Promise<void>;
@@ -104,6 +107,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     setToken(null);
   }, []);
 
+  const logoutAllDevices = useCallback(async () => {
+    // Best-effort server revocation — still clears locally even if the call fails.
+    if (token) {
+      try { await apiRevokeAllSessions(token); } catch { /* offline-safe */ }
+    }
+    await clearAuth();
+    setUser(null);
+    setToken(null);
+  }, [token]);
+
   const updateProfile = useCallback(
     async (payload: UpdateProfilePayload) => {
       if (!token) throw new Error('Not signed in');
@@ -137,13 +150,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       login,
       register,
       logout,
+      logoutAllDevices,
       updateProfile,
       forgotPassword,
       resetPassword,
       handleGoogleCallback,
       syncResult,
     }),
-    [backendEnabled, user, initializing, token, login, register, logout, updateProfile, forgotPassword, resetPassword, handleGoogleCallback, syncResult],
+    [backendEnabled, user, initializing, token, login, register, logout, logoutAllDevices, updateProfile, forgotPassword, resetPassword, handleGoogleCallback, syncResult],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

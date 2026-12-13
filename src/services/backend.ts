@@ -263,6 +263,14 @@ export function resetPassword(
   });
 }
 
+/** Invalidates every active session for the current user (log out all devices). */
+export function revokeAllSessions(authToken: string): Promise<{ message: string }> {
+  return request<{ message: string }>('/auth/revoke-sessions', {
+    method: 'POST',
+    token: authToken,
+  });
+}
+
 // --- Google OAuth ---
 
 /** Kick off server-side Google OAuth flow (web only). */

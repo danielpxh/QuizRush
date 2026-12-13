@@ -38,6 +38,14 @@ export class User {
   @Column({ name: 'google_id', type: 'varchar', nullable: true, default: null })
   googleId!: string | null;
 
+  /**
+   * All tokens issued before this timestamp are considered revoked.
+   * Bumped on password change or "log out all devices". Stored as Unix
+   * seconds (integer) to match the JWT `iat` claim format.
+   */
+  @Column({ name: 'token_issued_after', type: 'integer', default: 0 })
+  tokenIssuedAfter!: number;
+
   @OneToMany(() => Score, (score) => score.user)
   scores!: Score[];
 

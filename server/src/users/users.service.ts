@@ -56,6 +56,7 @@ export class UsersService {
         | 'resetPasswordToken'
         | 'resetPasswordExpires'
         | 'googleId'
+        | 'tokenIssuedAfter'
       >
     >,
   ): Promise<User> {

@@ -70,7 +70,7 @@ const EyeToggle: React.FC<{ show: boolean; onToggle: () => void }> = ({ show, on
 );
 
 const Account: React.FC = () => {
-  const { backendEnabled, user, initializing, login, register, logout, updateProfile } = useAuth();
+  const { backendEnabled, user, initializing, login, register, logout, logoutAllDevices, updateProfile } = useAuth();
   const { clearHistory } = useQuiz();
   const history = useHistory();
 
@@ -466,6 +466,11 @@ const Account: React.FC = () => {
               text: 'Clear history',
               role: 'destructive',
               handler: () => { void clearHistory(); void logout(); },
+            },
+            {
+              text: 'Log out all devices',
+              role: 'destructive',
+              handler: () => { void logoutAllDevices(); },
             },
           ]}
         />

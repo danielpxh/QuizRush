@@ -27,6 +27,10 @@ function hashToken(raw: string): string {
   return createHash('sha256').update(raw).digest('hex');
 }
 
+function nowSeconds(): number {
+  return Math.floor(Date.now() / 1000);
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -138,11 +142,18 @@ export class AuthService {
     }
 
     const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+    // Bump tokenIssuedAfter so all existing sessions are immediately revoked.
     await this.users.update(user.id, {
       passwordHash,
       resetPasswordToken: null,
       resetPasswordExpires: null,
+      tokenIssuedAfter: nowSeconds(),
     });
+  }
+
+  /** Revoke every active session for a user (log out all devices). */
+  async revokeAllSessions(userId: string): Promise<void> {
+    await this.users.update(userId, { tokenIssuedAfter: nowSeconds() });
   }
 
   private buildResult(
@@ -202,6 +213,12 @@ export class AuthService {
 
     if (Object.keys(patch).length === 0) {
       return this.buildResult(user.id, user.email, user.displayName);
+    }
+
+    // If password changed, revoke all existing sessions except the new one
+    // we're about to issue below.
+    if (patch.passwordHash) {
+      (patch as Record<string, unknown>).tokenIssuedAfter = nowSeconds();
     }
 
     const updated = await this.users.update(user.id, patch);

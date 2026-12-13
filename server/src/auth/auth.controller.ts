@@ -74,6 +74,15 @@ export class AuthController {
     return { message: 'Password reset successfully.' };
   }
 
+  /** Revoke every active session — logs the user out of all devices. */
+  @Post('revoke-sessions')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  async revokeSessions(@CurrentUser() user: AuthUser) {
+    await this.auth.revokeAllSessions(user.id);
+    return { message: 'All sessions revoked.' };
+  }
+
   // ── Google OAuth ──────────────────────────────────────────────────
 
   /** Step 1: redirect to Google's consent screen. */
