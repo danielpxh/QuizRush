@@ -54,7 +54,6 @@ async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
     throw new ApiError(0, 'Backend is not configured');
   }
   const { method = 'GET', body, token, timeoutMs = 10_000 } = opts;
-
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -186,7 +185,9 @@ export function fetchQuestionsFromBackend(
     difficulty,
     type,
   });
-  return request<BackendQuestion[]>(`/questions?${params.toString()}`);
+  // Short timeout — if the backend is slow/down we want to fall through to
+  // OpenTDB or the local bank quickly, not block the user for 10 seconds.
+  return request<BackendQuestion[]>(`/questions?${params.toString()}`, { timeoutMs: 3000 });
 }
 
 // --- Profile update ---

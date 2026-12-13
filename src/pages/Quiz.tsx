@@ -141,10 +141,7 @@ const Quiz: React.FC = () => {
   );
 
   if (noQuiz || finished || !question) {
-    // Render a blank IonPage while the navigation effect fires.
-    // Returning null here leaves IonRouterOutlet with no page to transition
-    // away from, causing a blank flash before /tabs/home renders.
-    return <IonPage />;
+    return null;
   }
 
   const progress = currentIndex / total;
