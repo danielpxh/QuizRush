@@ -22,12 +22,12 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
-      # 3. Java 17 — required by the Android Gradle build
-      - name: Set up Java 17
+      # 3. Java 21 — required by capacitor-android
+      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
       # 4. Install frontend dependencies
       - name: Install dependencies
