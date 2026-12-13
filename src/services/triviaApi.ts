@@ -294,7 +294,6 @@ async function fetchFromBackend(config: QuizConfig, amount: number): Promise<Que
     return [];
   }
 }
-
 /** Fill the pool for a config in the background (best-effort, deduplicated). */
 function prefetch(config: QuizConfig): void {
   const key = poolKey(config);
