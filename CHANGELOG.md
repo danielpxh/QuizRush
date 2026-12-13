@@ -5,6 +5,16 @@ Written from a developer perspective — what changed, why, and what was fixed.
 
 ---
 
+## [Unreleased] — Android platform + Capacitor upgrade
+
+### Added
+- **Android platform** — ran `npx cap add android` to generate the native Android project under `android/`. App ID `io.quizrush.app`, targets all 6 Capacitor plugins (app, haptics, keyboard, preferences, share, status-bar).
+
+### Changed
+- **Capacitor upgraded to `^7.6.11`** — `@capacitor/core`, `@capacitor/ios`, `@capacitor/android`, and `@capacitor/cli` all pinned to `^7.6.11` to satisfy peer dependency requirements for the Android package.
+
+---
+
 ## [Unreleased] — auth extensions + data isolation
 
 ### Added
