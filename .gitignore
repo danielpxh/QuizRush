@@ -24,6 +24,9 @@
 .kiro/
 .idea
 
+# Secret local docs — never commit
+CHANGELOG_SECRET.md
+
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
