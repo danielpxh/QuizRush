@@ -13,6 +13,9 @@ import {
   login as apiLogin,
   register as apiRegister,
   updateProfile as apiUpdateProfile,
+  forgotPassword as apiForgotPassword,
+  resetPassword as apiResetPassword,
+  parseGoogleCallback,
   submitScore,
   toScorePayload,
 } from '../services/backend';
@@ -24,10 +27,15 @@ interface AuthContextValue {
   user: AuthUser | null;
   initializing: boolean;
   token: string | null;
-  login: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
+  /** identifier = email address OR display name */
+  login: (identifier: string, password: string, rememberMe?: boolean) => Promise<void>;
   register: (email: string, displayName: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (payload: UpdateProfilePayload) => Promise<void>;
+  forgotPassword: (email: string) => Promise<string>;
+  resetPassword: (token: string, password: string) => Promise<void>;
+  /** Call this from the /auth/callback page after Google OAuth redirect. */
+  handleGoogleCallback: (search: string) => Promise<boolean>;
   syncResult: (result: QuizResult) => Promise<void>;
 }
 
@@ -55,8 +63,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     })();
   }, [backendEnabled]);
 
-  const login = useCallback(async (email: string, password: string, rememberMe = true) => {
-    const res = await apiLogin({ email, password });
+  const login = useCallback(async (identifier: string, password: string, rememberMe = true) => {
+    const res = await apiLogin({ identifier, password });
     if (rememberMe) await saveAuth(res);
     setUser(res.user);
     setToken(res.accessToken);
@@ -71,6 +79,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     },
     [],
   );
+
+  const forgotPassword = useCallback(async (email: string): Promise<string> => {
+    const res = await apiForgotPassword(email);
+    return res.message;
+  }, []);
+
+  const resetPassword = useCallback(async (token: string, password: string): Promise<void> => {
+    await apiResetPassword(token, password);
+  }, []);
+
+  const handleGoogleCallback = useCallback(async (search: string): Promise<boolean> => {
+    const res = parseGoogleCallback(search);
+    if (!res) return false;
+    await saveAuth(res);
+    setUser(res.user);
+    setToken(res.accessToken);
+    return true;
+  }, []);
 
   const logout = useCallback(async () => {
     await clearAuth();
@@ -112,9 +138,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       register,
       logout,
       updateProfile,
+      forgotPassword,
+      resetPassword,
+      handleGoogleCallback,
       syncResult,
     }),
-    [backendEnabled, user, initializing, token, login, register, logout, updateProfile, syncResult],
+    [backendEnabled, user, initializing, token, login, register, logout, updateProfile, forgotPassword, resetPassword, handleGoogleCallback, syncResult],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

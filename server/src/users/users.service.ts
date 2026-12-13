@@ -22,22 +22,42 @@ export class UsersService {
     return this.users.findOne({ where: { displayName } });
   }
 
+  findByGoogleId(googleId: string): Promise<User | null> {
+    return this.users.findOne({ where: { googleId } });
+  }
+
+  findByResetToken(hashedToken: string): Promise<User | null> {
+    return this.users.findOne({ where: { resetPasswordToken: hashedToken } });
+  }
+
   create(input: {
     email: string;
     displayName: string;
-    passwordHash: string;
+    passwordHash?: string | null;
+    googleId?: string | null;
   }): Promise<User> {
     const user = this.users.create({
       email: input.email.toLowerCase(),
       displayName: input.displayName,
-      passwordHash: input.passwordHash,
+      passwordHash: input.passwordHash ?? null,
+      googleId: input.googleId ?? null,
     });
     return this.users.save(user);
   }
 
   async update(
     id: string,
-    patch: Partial<Pick<User, 'email' | 'displayName' | 'passwordHash'>>,
+    patch: Partial<
+      Pick<
+        User,
+        | 'email'
+        | 'displayName'
+        | 'passwordHash'
+        | 'resetPasswordToken'
+        | 'resetPasswordExpires'
+        | 'googleId'
+      >
+    >,
   ): Promise<User> {
     await this.users.update(id, patch);
     return this.users.findOneOrFail({ where: { id } });

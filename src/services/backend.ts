@@ -108,7 +108,7 @@ export function register(input: {
 }
 
 export function login(input: {
-  email: string;
+  identifier: string;
   password: string;
 }): Promise<AuthResponse> {
   return request<AuthResponse>('/auth/login', { method: 'POST', body: input });
@@ -242,4 +242,44 @@ export function createSharedResult(
 /** Fetch a snapshot by UUID (used by the in-app share page). */
 export function getSharedResult(id: string): Promise<SharedResultData> {
   return request<SharedResultData>(`/scores/share/${id}`);
+}
+
+// --- Password reset ---
+
+export function forgotPassword(email: string): Promise<{ message: string }> {
+  return request<{ message: string }>('/auth/forgot-password', {
+    method: 'POST',
+    body: { email },
+  });
+}
+
+export function resetPassword(
+  token: string,
+  password: string,
+): Promise<{ message: string }> {
+  return request<{ message: string }>('/auth/reset-password', {
+    method: 'POST',
+    body: { token, password },
+  });
+}
+
+// --- Google OAuth ---
+
+/** Kick off server-side Google OAuth flow (web only). */
+export function getGoogleAuthUrl(): string {
+  return `${API_BASE_URL}/auth/google`;
+}
+
+/**
+ * Complete the Google OAuth callback. Called by the /auth/callback page
+ * after the server redirects back with token + user fields in the query string.
+ */
+export function parseGoogleCallback(search: string): AuthResponse | null {
+  const params = new URLSearchParams(search);
+  const token = params.get('token');
+  const id = params.get('id');
+  const email = params.get('email');
+  const displayName = params.get('displayName');
+  if (!token || !id || !email || !displayName) return null;
+  return { accessToken: token, user: { id, email, displayName } };
 }

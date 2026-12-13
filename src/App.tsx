@@ -41,6 +41,9 @@ const AccountModule       = import('./pages/Account');
 const PacksModule         = import('./pages/Packs');
 const PackEditorModule    = import('./pages/PackEditor');
 const SharedResultModule  = import('./pages/SharedResult');
+const ForgotPasswordModule = import('./pages/ForgotPassword');
+const ResetPasswordModule  = import('./pages/ResetPassword');
+const AuthCallbackModule   = import('./pages/AuthCallback');
 
 const Quiz          = lazy(() => QuizModule);
 const Results       = lazy(() => ResultsModule);
@@ -48,6 +51,9 @@ const Account       = lazy(() => AccountModule);
 const Packs         = lazy(() => PacksModule);
 const PackEditor    = lazy(() => PackEditorModule);
 const SharedResult  = lazy(() => SharedResultModule);
+const ForgotPassword = lazy(() => ForgotPasswordModule);
+const ResetPassword  = lazy(() => ResetPasswordModule);
+const AuthCallback   = lazy(() => AuthCallbackModule);
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/react/css/core.css';
@@ -150,6 +156,17 @@ const App: React.FC = () => (
               {/* Public shared result page */}
               <Route exact path="/share/:id">
                 <SharedResult />
+              </Route>
+
+              {/* Auth flows */}
+              <Route exact path="/forgot-password">
+                <ForgotPassword />
+              </Route>
+              <Route exact path="/reset-password">
+                <ResetPassword />
+              </Route>
+              <Route exact path="/auth/callback">
+                <AuthCallback />
               </Route>
 
               {/* Tab shell — only matches /tabs and /tabs/* */}

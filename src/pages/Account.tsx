@@ -30,12 +30,14 @@ import {
   personOutline,
   mailOutline,
   lockClosedOutline,
+  logoGoogle,
 } from 'ionicons/icons';
 import { useState } from 'react';
+import { useHistory } from 'react-router-dom';
 import Logo from '../components/Logo';
 import { useAuth } from '../context/AuthContext';
 import { useQuiz } from '../context/QuizContext';
-import { ApiError } from '../services/backend';
+import { ApiError, getGoogleAuthUrl } from '../services/backend';
 import './Account.css';
 
 type Mode = 'login' | 'register';
@@ -70,13 +72,14 @@ const EyeToggle: React.FC<{ show: boolean; onToggle: () => void }> = ({ show, on
 const Account: React.FC = () => {
   const { backendEnabled, user, initializing, login, register, logout, updateProfile } = useAuth();
   const { clearHistory } = useQuiz();
+  const history = useHistory();
 
   // --- Sign-out confirmation ---
   const [showLogoutAlert, setShowLogoutAlert] = useState(false);
 
   // --- Auth form state ---
   const [mode, setMode] = useState<Mode>('login');
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState(''); // email or username
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -101,9 +104,9 @@ const Account: React.FC = () => {
     setBusy(true);
     try {
       if (mode === 'login') {
-        await login(email.trim(), password, rememberMe);
+        await login(identifier.trim(), password, rememberMe);
       } else {
-        await register(email.trim(), displayName.trim(), password);
+        await register(identifier.trim(), displayName.trim(), password);
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "That didn't go through. Try again.");
@@ -113,7 +116,7 @@ const Account: React.FC = () => {
   };
 
   const canSubmit =
-    email.trim().length > 0 &&
+    identifier.trim().length > 0 &&
     password.length >= 8 &&
     (mode === 'login' || displayName.trim().length >= 3);
 
@@ -350,9 +353,13 @@ const Account: React.FC = () => {
             <IonList inset className="qr-auth-fields">
               <IonItem>
                 <IonInput
-                  label="Email" labelPlacement="floating"
-                  type="email" inputmode="email" autocomplete="email"
-                  value={email} onIonInput={(e) => setEmail(e.detail.value ?? '')}
+                  label={mode === 'login' ? 'Email or username' : 'Email'}
+                  labelPlacement="floating"
+                  type={mode === 'login' ? 'text' : 'email'}
+                  inputmode={mode === 'login' ? 'text' : 'email'}
+                  autocomplete="email"
+                  value={identifier}
+                  onIonInput={(e) => setIdentifier(e.detail.value ?? '')}
                 />
               </IonItem>
 
@@ -413,7 +420,28 @@ const Account: React.FC = () => {
                 {busy ? <IonSpinner name="crescent" />
                   : mode === 'login' ? 'Sign in' : 'Create account'}
               </IonButton>
+
+              <div className="qr-auth-divider"><span>or</span></div>
+
+              <IonButton
+                expand="block" size="large" fill="outline" color="medium"
+                onClick={() => { window.location.href = getGoogleAuthUrl(); }}
+              >
+                <IonIcon slot="start" icon={logoGoogle} />
+                Continue with Google
+              </IonButton>
             </div>
+
+            {mode === 'login' && (
+              <div className="qr-auth-forgot">
+                <IonButton
+                  fill="clear" size="small" color="medium"
+                  onClick={() => history.push('/forgot-password')}
+                >
+                  Forgot password?
+                </IonButton>
+              </div>
+            )}
 
             {mode === 'register' && (
               <IonNote className="qr-auth-hint">

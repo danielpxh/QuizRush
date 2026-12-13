@@ -184,3 +184,26 @@
   --size: 18px;
   font-size: 0.9rem;
 }
+
+/* --- Auth divider (between primary and Google button) --- */
+.qr-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0 10px;
+  color: var(--ion-color-medium);
+  font-size: 0.82rem;
+}
+.qr-auth-divider::before,
+.qr-auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--ion-color-step-200, #e0e0e0);
+}
+
+/* --- Forgot password link --- */
+.qr-auth-forgot {
+  text-align: center;
+  padding: 4px 0 0;
+}

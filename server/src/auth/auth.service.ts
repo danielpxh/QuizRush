@@ -6,11 +6,14 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
+import { createHash, randomBytes } from 'crypto';
 import { UsersService } from '../users/users.service.js';
 import type { LoginDto } from './dto/login.dto.js';
 import type { RegisterDto } from './dto/register.dto.js';
 import type { UpdateProfileDto } from './dto/update-profile.dto.js';
 import type { JwtPayload } from './jwt.strategy.js';
+import { MailService } from './mail.service.js';
+import type { GoogleProfile } from './google.strategy.js';
 
 export interface AuthResult {
   accessToken: string;
@@ -18,12 +21,18 @@ export interface AuthResult {
 }
 
 const BCRYPT_ROUNDS = 10;
+const RESET_TOKEN_EXPIRY_MS = 60 * 60 * 1000; // 1 hour
+
+function hashToken(raw: string): string {
+  return createHash('sha256').update(raw).digest('hex');
+}
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly users: UsersService,
     private readonly jwt: JwtService,
+    private readonly mail: MailService,
   ) {}
 
   async register(dto: RegisterDto): Promise<AuthResult> {
@@ -45,13 +54,95 @@ export class AuthService {
     return this.buildResult(user.id, user.email, user.displayName);
   }
 
+  /**
+   * Login with email or display name + password (auto-detects by presence of '@').
+   */
   async login(dto: LoginDto): Promise<AuthResult> {
-    const user = await this.users.findByEmail(dto.email);
-    const ok = user && (await bcrypt.compare(dto.password, user.passwordHash));
-    if (!user || !ok) {
-      throw new UnauthorizedException('Invalid email or password');
+    const isEmail = dto.identifier.includes('@');
+    const user = isEmail
+      ? await this.users.findByEmail(dto.identifier)
+      : await this.users.findByDisplayName(dto.identifier);
+
+    // If the user has no password (Google-only account), prevent password login.
+    if (!user?.passwordHash) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const ok = await bcrypt.compare(dto.password, user.passwordHash);
+    if (!ok) {
+      throw new UnauthorizedException('Invalid credentials');
     }
     return this.buildResult(user.id, user.email, user.displayName);
+  }
+
+  /**
+   * Find or create an account from a Google OAuth profile.
+   * - If googleId matches an existing user → log them in.
+   * - If email matches an existing user → link the Google account to it.
+   * - Otherwise → create a new account.
+   */
+  async googleSignIn(profile: GoogleProfile): Promise<AuthResult> {
+    // Check by Google ID first (most reliable).
+    let user = await this.users.findByGoogleId(profile.googleId);
+    if (user) {
+      return this.buildResult(user.id, user.email, user.displayName);
+    }
+
+    // Check by email (account linking: they registered with email+password first).
+    user = await this.users.findByEmail(profile.email);
+    if (user) {
+      // Link the Google ID to the existing account.
+      user = await this.users.update(user.id, { googleId: profile.googleId });
+      return this.buildResult(user.id, user.email, user.displayName);
+    }
+
+    // New user — generate a unique display name from Google profile.
+    const displayName = await this.uniqueDisplayName(profile.firstName);
+    user = await this.users.create({
+      email: profile.email,
+      displayName,
+      passwordHash: null, // Google-only account; no password.
+      googleId: profile.googleId,
+    });
+    return this.buildResult(user.id, user.email, user.displayName);
+  }
+
+  /** Send a password-reset email. Always responds the same way (no user enumeration). */
+  async forgotPassword(email: string): Promise<void> {
+    const user = await this.users.findByEmail(email);
+    if (!user) return; // Silently ignore — don't reveal whether email exists.
+
+    const rawToken = randomBytes(32).toString('hex');
+    const hashed = hashToken(rawToken);
+    const expires = new Date(Date.now() + RESET_TOKEN_EXPIRY_MS);
+
+    await this.users.update(user.id, {
+      resetPasswordToken: hashed,
+      resetPasswordExpires: expires,
+    });
+
+    await this.mail.sendPasswordReset(user.email, rawToken);
+  }
+
+  /** Consume a valid reset token and set a new password. */
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    const hashed = hashToken(token);
+    const user = await this.users.findByResetToken(hashed);
+
+    if (
+      !user ||
+      !user.resetPasswordExpires ||
+      user.resetPasswordExpires < new Date()
+    ) {
+      throw new BadRequestException('This reset link is invalid or has expired');
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+    await this.users.update(user.id, {
+      passwordHash,
+      resetPasswordToken: null,
+      resetPasswordExpires: null,
+    });
   }
 
   private buildResult(
@@ -84,9 +175,11 @@ export class AuthService {
     if (dto.email && dto.email.toLowerCase() !== user.email) {
       const taken = await this.users.findByEmail(dto.email);
       if (taken) throw new ConflictException('That email is already registered');
-      // Require current password to change email.
       if (!dto.currentPassword) {
         throw new BadRequestException('Current password is required to change email');
+      }
+      if (!user.passwordHash) {
+        throw new BadRequestException('Cannot change email on a Google-linked account without first setting a password');
       }
       const ok = await bcrypt.compare(dto.currentPassword, user.passwordHash);
       if (!ok) throw new UnauthorizedException('Current password is incorrect');
@@ -97,17 +190,35 @@ export class AuthService {
       if (!dto.currentPassword) {
         throw new BadRequestException('Current password is required to set a new password');
       }
-      const ok = await bcrypt.compare(dto.currentPassword, user.passwordHash);
-      if (!ok) throw new UnauthorizedException('Current password is incorrect');
+      if (!user.passwordHash) {
+        // Google-only account setting a password for the first time — no current password needed.
+        // But we still received one; ignore it and just set the new password.
+      } else {
+        const ok = await bcrypt.compare(dto.currentPassword, user.passwordHash);
+        if (!ok) throw new UnauthorizedException('Current password is incorrect');
+      }
       patch.passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
     }
 
     if (Object.keys(patch).length === 0) {
-      // Nothing changed — return current state.
       return this.buildResult(user.id, user.email, user.displayName);
     }
 
     const updated = await this.users.update(user.id, patch);
     return this.buildResult(updated.id, updated.email, updated.displayName);
+  }
+
+  /** Generate a unique display name, appending a number if taken. */
+  private async uniqueDisplayName(base: string): Promise<string> {
+    // Sanitize: keep only alphanumeric + underscore, truncate to 15 chars.
+    const clean = base.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 15) || 'Player';
+    let candidate = clean;
+    let attempt = 0;
+    while (await this.users.findByDisplayName(candidate)) {
+      attempt++;
+      const suffix = String(attempt);
+      candidate = clean.slice(0, 20 - suffix.length) + suffix;
+    }
+    return candidate;
   }
 }
