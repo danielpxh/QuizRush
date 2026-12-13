@@ -1,9 +1,9 @@
 # Deploying QuizRush
 
 ```
-Frontend  →  Vercel          (auto-deploy on push)
-Backend   →  Railway         (stays running, no sleep)
-Database  →  Neon            (already configured)
+Frontend  →  Vercel    (auto-deploy on push, hosts OG + ping functions)
+Backend   →  Railway   (always-on NestJS API)
+Database  →  Neon      (serverless Postgres)
 Mobile    →  Xcode / Android Studio via Capacitor
 ```
 
@@ -12,64 +12,98 @@ Mobile    →  Xcode / Android Studio via Capacitor
 ## Frontend → Vercel
 
 1. Go to [vercel.com](https://vercel.com) → **Add New Project** → import this repo.
-2. Vercel reads `vercel.json` automatically (Vite build, `dist` output, SPA rewrite).
+2. Vercel reads `vercel.json` automatically (Vite build, `dist` output, SPA rewrite, cron config).
 3. Add environment variables:
-   - `VITE_API_BASE_URL` = `https://your-api.up.railway.app/api`
-   - `VITE_APP_URL` = `https://your-app.vercel.app` (used in share links)
-4. Deploy.
 
-Redeployment is automatic on every push to `main`.
+   | Variable | Value |
+   |---|---|
+   | `VITE_API_BASE_URL` | `https://your-api.up.railway.app/api` |
+   | `VITE_APP_URL` | `https://your-app.vercel.app` |
+
+4. Deploy. Every push to `main` redeploys automatically.
+
+**Vercel also hosts two serverless functions:**
+- `api/share/[id].ts` — renders an Open Graph HTML page for shareable result URLs (`/share/<uuid>`). Social platforms (Discord, iMessage, Twitter) read the OG tags for rich link previews.
+- `api/ping.ts` — a cron that runs every 5 minutes and pings the Railway backend health endpoint to prevent free-tier sleep.
 
 ---
 
 ## Backend → Railway (recommended)
 
-Railway keeps services running even on the free tier — no 15-minute sleep like Render's free plan.
+Railway's free tier keeps services running without a sleep timeout, unlike Render's 15-minute idle suspension.
 
 1. Go to [railway.app](https://railway.app) → **New Project** → **Deploy from GitHub repo**.
-2. Select this repo. When prompted for the root directory, set it to **`server`**.
-3. Railway reads `server/railway.json` for the start command and health check path.
-4. Add these environment variables in the Railway dashboard:
+2. Select this repo. Set the root directory to **`server`**.
+3. Railway reads `server/railway.json` for the start command and health check path automatically.
+4. Add environment variables:
 
    | Variable | Value |
    |---|---|
-   | `DATABASE_URL` | Your Neon connection string |
-   | `JWT_SECRET` | Long random string (`openssl rand -base64 48`) |
+   | `DATABASE_URL` | Your Neon connection string (pooled endpoint) |
+   | `JWT_SECRET` | Long random string — `openssl rand -base64 48` |
    | `JWT_EXPIRES_IN` | `7d` |
-   | `CORS_ORIGINS` | Your Vercel URL, e.g. `https://quizrushfast.vercel.app` |
+   | `CORS_ORIGINS` | `https://your-app.vercel.app` |
    | `DB_SYNCHRONIZE` | `false` |
    | `NODE_VERSION` | `22` |
 
-5. Railway deploys automatically. Copy the generated URL (e.g. `https://quizrush-api.up.railway.app`) and put `<url>/api` into Vercel's `VITE_API_BASE_URL`, then redeploy the frontend.
+5. Deploy. Copy the generated URL and set it as `VITE_API_BASE_URL` in Vercel (step above), then redeploy the frontend.
 
-**Run migrations before first use** (or set `DB_SYNCHRONIZE=true` temporarily, then flip it back):
+**Run migrations before first use:**
 ```bash
 cd server
 DATABASE_URL="<your prod url>" npm run migration:run
 ```
 
+### Keeping Railway awake (free tier)
+
+Railway's free tier sleeps after 5–10 minutes of inactivity. The Vercel cron at `api/ping.ts` hits `/api/health` every 5 minutes to prevent this, which also keeps the NestJS background cron (question pool refill) running on schedule.
+
+**If Vercel crons hit their limit**, set up [cron-job.org](https://cron-job.org) as a backup:
+1. Sign up at cron-job.org (free, no credit card)
+2. Create a new cron job:
+   - **URL:** `https://your-api.up.railway.app/api/health`
+   - **Schedule:** every 5 minutes
+3. Save — done. You can run both simultaneously without any issues.
+
 ---
 
 ## Backend → Render (alternative)
 
-Render's free tier suspends the service after 15 minutes of no traffic. The first request after a cold start takes 30–60 seconds. Fine for demos, not great for real users.
+Render's free tier suspends after 15 minutes of idle. First request after cold start takes 30–60 seconds.
 
 1. [render.com](https://render.com) → **New → Blueprint** → pick this repo.
-2. Render reads `server/render.yaml` (root dir `server`, build/start commands, health check).
-3. Set the same environment variables as listed for Railway above.
+2. Render reads `server/render.yaml` automatically.
+3. Same environment variables as Railway above.
 
 ---
 
 ## Database → Neon
 
-Neon is a serverless Postgres with a generous free tier. If you're setting up fresh:
-
 1. Create a project at [neon.tech](https://neon.tech).
-2. Copy the connection string (use the **pooled** endpoint for production).
-3. Set it as `DATABASE_URL` in your backend host's environment variables.
-4. Run `npm run migration:run` from `server/` to create the schema.
+2. Copy the **pooled** connection string.
+3. Set it as `DATABASE_URL` in Railway (and locally in `server/.env`).
+4. Run migrations:
+   ```bash
+   cd server && npm run migration:run
+   ```
 
-Schema migrations live in `server/src/database/migrations/`. Never use `DB_SYNCHRONIZE=true` in production — it can silently drop columns.
+Migrations live in `server/src/database/migrations/`. Never use `DB_SYNCHRONIZE=true` in production.
+
+### Seeding questions
+
+After running migrations, populate the question bank:
+
+```bash
+cd server
+
+# Pull questions from OpenTDB (takes ~15 min, respects rate limits)
+npm run seed:questions
+
+# Insert hand-authored questions instantly
+psql "$DATABASE_URL" -f scripts/extra-questions.sql
+```
+
+The seed script is idempotent — re-running it skips categories that already have enough questions.
 
 ---
 
@@ -78,8 +112,8 @@ Schema migrations live in `server/src/database/migrations/`. Never use `DB_SYNCH
 Requires a Mac with Xcode installed.
 
 ```bash
-# From the project root (not server/)
-npm run build
+# Build with production API URL
+VITE_API_BASE_URL=https://your-api.up.railway.app/api npm run build
 npx cap sync ios
 npx cap open ios
 ```
@@ -87,16 +121,12 @@ npx cap open ios
 In Xcode:
 - Select your device in the top bar.
 - **Signing & Capabilities** → set your Team to your Apple ID.
-- Change the Bundle ID to something unique (`com.yourname.quizrush`).
+- Change Bundle ID to something unique (`com.yourname.quizrush`).
 - Hit **▶ Run** to install on your device.
 
-For App Store distribution: **Product → Archive**, then distribute via App Store Connect. Requires a paid Apple Developer account ($99/year).
+For App Store: **Product → Archive** → distribute via App Store Connect. Requires a paid Apple Developer account ($99/year).
 
-Build the web bundle with the production API URL:
-```bash
-VITE_API_BASE_URL=https://your-api.up.railway.app/api npm run build
-npx cap sync ios
-```
+---
 
 ## Mobile → Android
 
@@ -106,14 +136,14 @@ npx cap sync android
 npx cap open android
 ```
 
-Build → Generate Signed Bundle/APK in Android Studio. Upload to Google Play Console. Requires a one-time $25 registration.
+Build → Generate Signed Bundle/APK → upload to Google Play Console. One-time $25 registration.
 
 ---
 
 ## Security checklist
 
-- [ ] Rotate the Neon password if it was ever shared in plaintext — do this in the Neon dashboard.
+- [ ] Rotate the Neon password if it was ever shared — reset in the Neon dashboard.
 - [ ] `JWT_SECRET` is long and random, not the dev default.
-- [ ] `DB_SYNCHRONIZE=false` in production. Use migrations to change the schema.
-- [ ] `CORS_ORIGINS` lists only your actual frontend domain(s), not `*`.
-- [ ] `.env` files are gitignored — never commit secrets.
+- [ ] `DB_SYNCHRONIZE=false` in production. Use migrations.
+- [ ] `CORS_ORIGINS` lists only your actual frontend domain(s).
+- [ ] `.env` files are gitignored — set secrets in the host dashboard only.

@@ -1,80 +1,109 @@
-# Running QuizRush end-to-end
+# Running QuizRush locally
 
-The app has two parts: the **Ionic client** (repo root) and the **NestJS API**
-(`server/`). The client works fully offline on its own; the API adds accounts
-and the global leaderboard. The only thing you must provide is a **PostgreSQL
-database** — pick one of the two paths below.
-
-The env files are already created for you:
-
-- `.env` (client) → `VITE_API_BASE_URL=http://localhost:3000/api`
-- `server/.env` (API) → local Postgres defaults, with a commented `DATABASE_URL`
-  for the cloud path.
-
-Both are gitignored.
+The app has two parts: the **Ionic client** (repo root) and the **NestJS API** (`server/`). The client works fully offline on its own — the API adds accounts, the global leaderboard, and the question database. You only need a database for the API.
 
 ---
 
-## Path A — Cloud Postgres (Neon, no install)
+## Quickstart (cloud database, no install)
 
-1. Go to https://neon.tech and sign up (free; GitHub or email).
-2. Create a project. On the dashboard, copy the **connection string**. It looks
-   like:
+The easiest path: use Neon (free, no install) so you don't need Postgres running locally.
+
+1. Sign up at [neon.tech](https://neon.tech) and create a project.
+2. Copy the connection string — it looks like:
    ```
-   postgres://alex:AbC123@ep-cool-name-123456.us-east-2.aws.neon.tech/neondb?sslmode=require
+   postgresql://user:pass@ep-something.neon.tech/neondb?sslmode=require
    ```
-3. Open `server/.env` and paste it as `DATABASE_URL` (uncomment the line):
-   ```
-   DATABASE_URL=postgres://...your string...?sslmode=require
-   ```
-   (SSL is handled automatically when `DATABASE_URL` is set.)
+3. Open `server/.env` and set `DATABASE_URL` to that string.
 4. Start the API, then the client (two terminals):
    ```bash
-   cd server && npm run start:dev
-   # in another terminal, from the repo root:
-   npm run dev
+   # Terminal 1
+   cd server
+   npm install
+   npm run start:dev    # http://localhost:3000/api
+
+   # Terminal 2 (project root)
+   npm install
+   npm run dev          # http://localhost:5173
    ```
 
-That's it. The API creates its tables on first boot (`DB_SYNCHRONIZE=true`).
+The API creates its schema on first boot (`DB_SYNCHRONIZE=true` is the local default).
 
 ---
 
-## Path B — Local Postgres (Docker)
+## Alternative: local Postgres via Docker
 
-Requires Docker Desktop (https://www.docker.com/products/docker-desktop/).
+Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
 ```bash
 cd server
 docker compose up -d        # starts Postgres on localhost:5432
 npm run start:dev           # API on http://localhost:3000/api
-# in another terminal, from the repo root:
+
+# In another terminal (project root)
 npm run dev                 # client on http://localhost:5173
 ```
 
-To run the API in a container too (instead of `npm run start:dev`):
-
+To run the API in a container too:
 ```bash
 cd server
 docker compose --profile full up -d --build
 ```
 
-Stop everything: `docker compose down` (add `-v` to also wipe the DB volume).
+Stop everything: `docker compose down` (add `-v` to wipe the DB volume).
 
 ---
 
-## Verify it's live
+## Verify it works
 
-- API health: open http://localhost:3000/api/health → `{"status":"ok",...}`
-- In the client: go to **Settings → Account**, create an account, play a quiz,
-  then open the **Ranks** tab — your score should appear on the leaderboard.
+- API health check: open [http://localhost:3000/api/health](http://localhost:3000/api/health) — should return `{"status":"ok"}`
+- In the client: go to **Settings → Account**, create an account, play a quiz, then open **Ranks** — your score should appear on the leaderboard.
 
-## Turning online features off
+---
 
-Delete or blank `VITE_API_BASE_URL` in `.env` and restart the client. The app
-returns to fully-local mode (no account, no leaderboard).
+## Env files
 
-## Production notes
+Both are pre-created and gitignored:
 
-- Set a strong `JWT_SECRET` and `DB_SYNCHRONIZE=false` (use TypeORM migrations).
-- The API is stateless (JWT), so scale it horizontally behind a load balancer;
-  point every instance at the same Postgres with connection pooling.
+- `.env` (client) — `VITE_API_BASE_URL=http://localhost:3000/api`
+- `server/.env` (API) — local Postgres defaults + a commented `DATABASE_URL` line for the cloud path
+
+Delete or blank `VITE_API_BASE_URL` in `.env` and restart the client to switch back to fully-local mode (no account, no leaderboard, offline question bank only).
+
+---
+
+## Seeding the question database
+
+The question pool is seeded from [Open Trivia DB](https://opentdb.com). Run this once after setting up the database:
+
+```bash
+cd server
+
+# Pulls ~3000+ questions from OpenTDB (takes ~15 min — respects rate limits)
+npm run seed:questions
+
+# Instantly inserts 186 hand-authored questions across 10 extra categories
+psql "$DATABASE_URL" -f scripts/extra-questions.sql
+```
+
+The seed script is idempotent — re-running it skips categories that already have enough questions in the DB.
+
+The backend also runs a background cron every 10 minutes that keeps a server-side question pool warm in memory, so questions are served from RAM rather than hitting the DB on every request.
+
+---
+
+## Running migrations (production)
+
+For production, `DB_SYNCHRONIZE` is `false`. Apply schema changes with:
+
+```bash
+cd server
+npm run migration:run
+```
+
+---
+
+## Notes
+
+- The API is stateless (JWT). You can run multiple instances pointing at the same Postgres if needed.
+- Use `DB_SYNCHRONIZE=true` locally only — it can silently drop columns in production.
+- Set a strong `JWT_SECRET` before exposing the API to the internet.
