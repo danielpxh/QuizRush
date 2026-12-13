@@ -33,6 +33,7 @@ import { packToQuestions } from '../services/customPacks';
 import { pointsForAnswer, summarize } from '../services/scoring';
 import { advanceDaily, dailyConfig, todayKey } from '../services/daily';
 import { playSound } from '../services/sound';
+import { useAuth } from './AuthContext';
 
 interface QuizContextValue {
   // config
@@ -70,6 +71,9 @@ interface QuizContextValue {
 const QuizContext = createContext<QuizContextValue | undefined>(undefined);
 
 export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user } = useAuth();
+  const userId = user?.id; // undefined when logged out → uses guest keys
+
   const [config, setConfig] = useState<QuizConfig | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -84,21 +88,21 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [daily, setDaily] = useState<DailyState>(DEFAULT_DAILY);
   const [packs, setPacks] = useState<CustomPack[]>([]);
 
-  // Load persisted data + apply theme on mount.
+  // Reload all persisted data whenever the logged-in user changes (login/logout/switch).
   useEffect(() => {
     void (async () => {
       const [h, s, d, p] = await Promise.all([
-        loadHistory(),
-        loadSettings(),
-        loadDaily(),
-        loadPacks()
+        loadHistory(userId),
+        loadSettings(userId),
+        loadDaily(userId),
+        loadPacks(userId),
       ]);
       setHistory(h);
       setSettings(s);
       setDaily(d);
       setPacks(p);
     })();
-  }, []);
+  }, [userId]);
 
   // Apply theme whenever it changes.
   useEffect(() => {
@@ -182,7 +186,7 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Practice and custom-pack sessions are not saved to history or stats.
     const skipSave = config.mode === 'practice' || config.mode === 'custom';
     if (!skipSave) {
-      const next = await saveResult(result);
+      const next = await saveResult(result, userId);
       setHistory(next);
     }
 
@@ -190,7 +194,7 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (config.mode === 'daily') {
       setDaily((prev) => {
         const updated = advanceDaily(prev, todayKey(), score);
-        void saveDaily(updated);
+        void saveDaily(updated, userId);
         return updated;
       });
     }
@@ -212,14 +216,14 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const clearHistory = useCallback(async () => {
-    await clearHistoryStore();
+    await clearHistoryStore(userId);
     setHistory([]);
-  }, []);
+  }, [userId]);
 
   const refreshHistory = useCallback(async () => {
-    const h = await loadHistory();
+    const h = await loadHistory(userId);
     setHistory(h);
-  }, []);
+  }, [userId]);
 
   /**
    * Start a Practice session from a set of (usually missed) questions. Reuses
@@ -277,26 +281,26 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setPacks((prev) => {
       const idx = prev.findIndex((p) => p.id === pack.id);
       const next = idx === -1 ? [pack, ...prev] : prev.map((p) => (p.id === pack.id ? pack : p));
-      void savePacks(next);
+      void savePacks(next, userId);
       return next;
     });
-  }, []);
+  }, [userId]);
 
   const removePack = useCallback(async (id: string) => {
     setPacks((prev) => {
       const next = prev.filter((p) => p.id !== id);
-      void savePacks(next);
+      void savePacks(next, userId);
       return next;
     });
-  }, []);
+  }, [userId]);
 
   const updateSettings = useCallback((patch: Partial<Settings>) => {
     setSettings((prev) => {
       const next = { ...prev, ...patch };
-      void saveSettings(next);
+      void saveSettings(next, userId);
       return next;
     });
-  }, []);
+  }, [userId]);
 
   const dailyDoneToday = daily.lastCompletedDay === todayKey();
 
