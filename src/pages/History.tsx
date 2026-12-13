@@ -108,7 +108,7 @@ const History: React.FC = () => {
               className="qr-empty-cta"
               shape="round"
               size="large"
-              onClick={() => router.push('/tabs/home', 'back')}
+              onClick={() => router.push('/tabs/home', 'root')}
             >
               <IonIcon slot="start" icon={playCircle} />
               Play your first quiz

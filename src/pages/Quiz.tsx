@@ -107,7 +107,7 @@ const Quiz: React.FC = () => {
   useEffect(() => {
     if (noQuiz && !navigatingAway.current) {
       navigatingAway.current = true;
-      router.push('/tabs/home', 'back', 'replace');
+      router.push('/tabs/home', 'root', 'replace');
     }
   }, [noQuiz, router]);
 
@@ -126,7 +126,7 @@ const Quiz: React.FC = () => {
     clearTimeout(advanceTimer.current);
     navigatingAway.current = true;
     resetGame();
-    router.push('/tabs/home', 'back', 'replace');
+    router.push('/tabs/home', 'root', 'replace');
   };
 
   const answerState = useMemo(

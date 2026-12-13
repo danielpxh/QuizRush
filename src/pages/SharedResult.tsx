@@ -59,7 +59,7 @@ const SharedResultPage: React.FC = () => {
         {error ? (
           <div style={{ textAlign: 'center', padding: '48px 24px' }}>
             <IonText color="medium"><p>This result could not be found.</p></IonText>
-            <IonButton onClick={() => router.push('/tabs/home', 'back', 'replace')}>
+            <IonButton onClick={() => router.push('/tabs/home', 'root', 'replace')}>
               Go to QuizRush
             </IonButton>
           </div>
@@ -106,7 +106,7 @@ const SharedResultPage: React.FC = () => {
                     <IonButton
                       expand="block"
                       size="large"
-                      onClick={() => router.push('/tabs/home', 'back', 'replace')}
+                      onClick={() => router.push('/tabs/home', 'root', 'replace')}
                     >
                       <IonIcon slot="start" icon={homeOutline} />
                       Play QuizRush

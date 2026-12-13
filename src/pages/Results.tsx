@@ -62,7 +62,7 @@ const Results: React.FC = () => {
   const playAgain = async () => {
     if (isPractice) {
       resetGame();
-      router.push('/tabs/home', 'back', 'replace');
+      router.push('/tabs/home', 'root', 'replace');
       return;
     }
     const ok = await startQuiz(config);
@@ -71,7 +71,7 @@ const Results: React.FC = () => {
 
   const goHome = () => {
     resetGame();
-    router.push('/tabs/home', 'back', 'replace');
+    router.push('/tabs/home', 'root', 'replace');
   };
 
   const onShare = async () => {
