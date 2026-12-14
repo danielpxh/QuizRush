@@ -17,7 +17,7 @@ import type { GoogleProfile } from './google.strategy.js';
 
 export interface AuthResult {
   accessToken: string;
-  user: { id: string; email: string; displayName: string };
+  user: { id: string; email: string; displayName: string; avatarUrl: string | null };
 }
 
 const BCRYPT_ROUNDS = 10;
@@ -160,12 +160,22 @@ export class AuthService {
     id: string,
     email: string,
     displayName: string,
+    avatarUrl: string | null = null,
   ): AuthResult {
     const payload: JwtPayload = { sub: id, email };
     return {
       accessToken: this.jwt.sign(payload),
-      user: { id, email, displayName },
+      user: { id, email, displayName, avatarUrl },
     };
+  }
+
+  private buildResultWithAvatar(
+    id: string,
+    email: string,
+    displayName: string,
+    avatarUrl: string | null,
+  ): AuthResult {
+    return this.buildResult(id, email, displayName, avatarUrl);
   }
 
   async updateProfile(
@@ -175,7 +185,12 @@ export class AuthService {
     const user = await this.users.findById(userId);
     if (!user) throw new UnauthorizedException('User not found');
 
-    const patch: Partial<{ email: string; displayName: string; passwordHash: string }> = {};
+    const patch: Partial<{
+      email: string;
+      displayName: string;
+      passwordHash: string;
+      avatarUrl: string | null;
+    }> = {};
 
     if (dto.displayName && dto.displayName !== user.displayName) {
       const taken = await this.users.findByDisplayName(dto.displayName);
@@ -211,6 +226,10 @@ export class AuthService {
       patch.passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
     }
 
+    if (dto.avatarUrl !== undefined) {
+      patch.avatarUrl = dto.avatarUrl || null;
+    }
+
     if (Object.keys(patch).length === 0) {
       return this.buildResult(user.id, user.email, user.displayName);
     }
@@ -222,7 +241,7 @@ export class AuthService {
     }
 
     const updated = await this.users.update(user.id, patch);
-    return this.buildResult(updated.id, updated.email, updated.displayName);
+    return this.buildResultWithAvatar(updated.id, updated.email, updated.displayName, updated.avatarUrl ?? null);
   }
 
   /** Generate a unique display name, appending a number if taken. */

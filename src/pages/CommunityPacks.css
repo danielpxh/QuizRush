@@ -1,0 +1,119 @@
+.qr-cpacks-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 60vh;
+}
+
+.qr-cpacks-offline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  text-align: center;
+  padding: 24px;
+  color: var(--ion-color-medium);
+  gap: 10px;
+}
+
+.qr-cpacks-offline ion-icon {
+  font-size: 3rem;
+  color: var(--ion-color-primary);
+  opacity: 0.6;
+}
+
+.qr-cpacks-offline h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--ion-text-color);
+}
+
+.qr-cpacks-offline p {
+  margin: 0;
+  max-width: 300px;
+  line-height: 1.4;
+  font-size: 0.9rem;
+}
+
+/* Pack list items */
+.qr-cpack-item {
+  --padding-top: 10px;
+  --padding-bottom: 10px;
+}
+
+.qr-cpack-name {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.qr-cpack-desc {
+  font-size: 0.85rem;
+  color: var(--ion-color-medium);
+  margin: 2px 0 4px;
+  line-height: 1.35;
+}
+
+.qr-cpack-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 2px;
+}
+
+.qr-cpack-tag {
+  --padding-top: 2px;
+  --padding-bottom: 2px;
+  --padding-start: 7px;
+  --padding-end: 7px;
+  font-size: 0.72rem;
+  margin: 0;
+  height: 20px;
+}
+
+.qr-cpack-info {
+  font-size: 0.75rem;
+}
+
+.qr-cpack-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.qr-cpack-dl {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.72rem;
+}
+
+.qr-cpack-dl ion-icon {
+  font-size: 0.75rem;
+}
+
+/* Publish modal */
+.qr-publish-hint {
+  font-size: 0.88rem;
+  color: var(--ion-color-medium);
+  padding: 8px 4px 4px;
+  line-height: 1.4;
+}
+
+.qr-publish-selected {
+  --background: rgba(var(--ion-color-primary-rgb), 0.08);
+}
+
+.qr-publish-error {
+  display: block;
+  padding: 8px 16px;
+  font-size: 0.88rem;
+}
+
+.qr-cpack-btns {
+  display: flex;
+  align-items: center;
+}

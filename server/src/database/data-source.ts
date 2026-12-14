@@ -5,6 +5,7 @@ import { Score } from '../scores/score.entity.js';
 import { SharedResult } from '../scores/shared-result.entity.js';
 import { User } from '../users/user.entity.js';
 import { Question } from '../questions/question.entity.js';
+import { CommunityPack } from '../community-packs/community-pack.entity.js';
 
 // The migration CLI runs outside Nest, so load .env ourselves.
 loadEnv();
@@ -29,6 +30,6 @@ export default new DataSource({
   ...(url || process.env.DB_SSL === 'true'
     ? { ssl: { rejectUnauthorized: false } }
     : {}),
-  entities: [User, Score, SharedResult, Question],
+  entities: [User, Score, SharedResult, Question, CommunityPack],
   migrations: ['src/database/migrations/*.ts'],
 });

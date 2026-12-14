@@ -14,6 +14,13 @@ vi.mock('../../src/services/storage', () => ({
   clearSessionToken: vi.fn(async () => undefined)
 }));
 
+// Force the "no backend" path regardless of the developer's local .env, so
+// every stubbed fetch below maps 1:1 onto the OpenTDB calls we care about.
+vi.mock('../../src/services/backend', () => ({
+  isBackendConfigured: () => false,
+  fetchQuestionsFromBackend: vi.fn(async () => [])
+}));
+
 const CONFIG: QuizConfig = {
   amount: 3,
   categoryId: 9,
@@ -50,13 +57,19 @@ function successBody(count: number) {
 }
 
 describe('triviaApi.fetchQuestions', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     clearQuestionCache();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     vi.useRealTimers();
+    // Let any background prefetch from the previous case finish its
+    // microtasks before the next test stubs the network again.
+    await Promise.resolve();
+    await Promise.resolve();
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 

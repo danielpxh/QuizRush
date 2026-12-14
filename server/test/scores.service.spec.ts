@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Score } from '../src/scores/score.entity.js';
+import { SharedResult } from '../src/scores/shared-result.entity.js';
 import { ScoresService } from '../src/scores/scores.service.js';
 
 describe('ScoresService', () => {
@@ -11,6 +12,7 @@ describe('ScoresService', () => {
     create: vi.fn((v: unknown) => v),
     save: vi.fn(async (v: unknown) => ({ id: 's1', ...(v as object) })),
     find: vi.fn(),
+    findOne: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -19,6 +21,7 @@ describe('ScoresService', () => {
       providers: [
         ScoresService,
         { provide: getRepositoryToken(Score), useValue: repo },
+        { provide: getRepositoryToken(SharedResult), useValue: repo },
       ],
     }).compile();
     service = moduleRef.get(ScoresService);

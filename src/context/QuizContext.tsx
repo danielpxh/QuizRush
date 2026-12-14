@@ -200,9 +200,8 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     setLastResult(result);
-    if (settings.sound) playSound('finish');
     return result;
-  }, [config, records, score, questions.length, settings.sound]);
+  }, [config, records, score, questions.length]);
 
   const resetGame = useCallback(() => {
     setConfig(null);

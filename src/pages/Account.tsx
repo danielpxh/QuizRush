@@ -31,13 +31,15 @@ import {
   mailOutline,
   lockClosedOutline,
   logoGoogle,
+  cameraOutline,
 } from 'ionicons/icons';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useHistory } from 'react-router-dom';
 import Logo from '../components/Logo';
 import { useAuth } from '../context/AuthContext';
 import { useQuiz } from '../context/QuizContext';
 import { ApiError, getGoogleAuthUrl } from '../services/backend';
+import { isCloudinaryConfigured, uploadAvatar } from '../services/cloudinary';
 import './Account.css';
 
 type Mode = 'login' | 'register';
@@ -96,6 +98,10 @@ const Account: React.FC = () => {
   const [editBusy, setEditBusy] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  // --- Avatar upload ---
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [avatarUploading, setAvatarUploading] = useState(false);
 
   const strength = passwordStrength(password);
 
@@ -163,6 +169,23 @@ const Account: React.FC = () => {
     return editValue.length >= 8 && editCurrent.length >= 8;
   };
 
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAvatarUploading(true);
+    try {
+      const { url } = await uploadAvatar(file);
+      await updateProfile({ avatarUrl: url });
+      setToast('Profile picture updated!');
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : 'Upload failed');
+    } finally {
+      setAvatarUploading(false);
+      // Reset so the same file can be re-selected.
+      if (avatarInputRef.current) avatarInputRef.current.value = '';
+    }
+  };
+
   const initial = user?.displayName?.charAt(0).toUpperCase() ?? '?';
 
   return (
@@ -202,9 +225,46 @@ const Account: React.FC = () => {
           <>
             {/* Avatar + name */}
             <div className="qr-account-profile">
-              <div className="qr-account-avatar" aria-hidden="true">{initial}</div>
+              <div
+                className="qr-account-avatar"
+                aria-label="Profile picture"
+              >
+                {user.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.displayName}
+                    className="qr-account-avatar-img"
+                  />
+                ) : (
+                  <span aria-hidden="true">{initial}</span>
+                )}
+                {isCloudinaryConfigured() && (
+                  <button
+                    className="qr-avatar-upload-btn"
+                    onClick={() => avatarInputRef.current?.click()}
+                    aria-label="Change profile picture"
+                    disabled={avatarUploading}
+                  >
+                    {avatarUploading ? (
+                      <IonSpinner name="crescent" className="qr-avatar-spinner" />
+                    ) : (
+                      <IonIcon icon={cameraOutline} />
+                    )}
+                  </button>
+                )}
+              </div>
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/*"
+                style={{ display: 'none' }}
+                onChange={(e) => void handleAvatarChange(e)}
+              />
               <h2 className="qr-account-name">{user.displayName}</h2>
               <IonNote className="qr-account-email">{user.email}</IonNote>
+              {isCloudinaryConfigured() && (
+                <IonNote className="qr-avatar-hint">Tap the photo to change it</IonNote>
+              )}
             </div>
 
             {/* Profile edit section */}
@@ -212,6 +272,20 @@ const Account: React.FC = () => {
               <>
                 <IonList inset>
                   <IonListHeader><IonLabel>Edit profile</IonLabel></IonListHeader>
+                  {isCloudinaryConfigured() && (
+                    <IonItem button detail={false} onClick={() => avatarInputRef.current?.click()}>
+                      <IonIcon slot="start" icon={cameraOutline} color="primary" />
+                      <IonLabel>
+                        <h3>Profile picture</h3>
+                        <p>{user.avatarUrl ? 'Change photo' : 'Add a photo'}</p>
+                      </IonLabel>
+                      {avatarUploading ? (
+                        <IonSpinner slot="end" name="crescent" />
+                      ) : (
+                        <IonIcon slot="end" icon={createOutline} color="medium" />
+                      )}
+                    </IonItem>
+                  )}
                   <IonItem button detail onClick={() => openEdit('displayName')}>
                     <IonIcon slot="start" icon={personOutline} color="primary" />
                     <IonLabel>

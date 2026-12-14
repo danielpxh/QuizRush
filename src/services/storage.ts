@@ -125,7 +125,7 @@ export async function savePacks(packs: CustomPack[], userId?: string): Promise<v
 
 export interface StoredAuth {
   accessToken: string;
-  user: { id: string; email: string; displayName: string };
+  user: { id: string; email: string; displayName: string; avatarUrl?: string | null };
 }
 
 export async function loadAuth(): Promise<StoredAuth | null> {

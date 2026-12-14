@@ -10,6 +10,7 @@ import { UsersModule } from './users/users.module.js';
 import { ScoresModule } from './scores/scores.module.js';
 import { LeaderboardModule } from './leaderboard/leaderboard.module.js';
 import { QuestionsModule } from './questions/questions.module.js';
+import { CommunityPacksModule } from './community-packs/community-packs.module.js';
 import { HealthController } from './health/health.controller.js';
 
 @Module({
@@ -22,6 +23,7 @@ import { HealthController } from './health/health.controller.js';
     ScoresModule,
     LeaderboardModule,
     QuestionsModule,
+    CommunityPacksModule,
   ],
   controllers: [AppController, HealthController],
   providers: [AppService],

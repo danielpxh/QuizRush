@@ -1,4 +1,5 @@
 import {
+  IonButton,
   IonContent,
   IonHeader,
   IonIcon,
@@ -144,6 +145,9 @@ const Settings: React.FC = () => {
         <div className="qr-settings-about">
           <Logo size={34} />
           <IonNote>Version 1.2.0 · Trivia by the Open Trivia DB</IonNote>
+          <IonButton fill="clear" size="small" routerLink="/tabs/about">
+            About QuizRush
+          </IonButton>
         </div>
       </IonContent>
     </IonPage>

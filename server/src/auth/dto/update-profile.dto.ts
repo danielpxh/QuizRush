@@ -2,6 +2,7 @@ import {
   IsEmail,
   IsOptional,
   IsString,
+  IsUrl,
   Matches,
   MaxLength,
   MinLength,
@@ -32,4 +33,10 @@ export class UpdateProfileDto {
   @MinLength(8)
   @MaxLength(72)
   newPassword?: string;
+
+  /** Cloudinary CDN URL for the user's profile picture. */
+  @IsOptional()
+  @IsUrl()
+  @MaxLength(500)
+  avatarUrl?: string;
 }

@@ -204,6 +204,12 @@ function poolKey(config: QuizConfig): string {
 const questionPool = new Map<string, Question[]>();
 /** Tracks an in-flight prefetch per key so we never stack duplicate requests. */
 const prefetchInFlight = new Map<string, Promise<void>>();
+/**
+ * Bumped by clearQuestionCache. A prefetch job captures the epoch at start and
+ * discards its write when the cache has been cleared mid-flight, so a stale
+ * batch can never pollute the pool of a subsequent fetch cycle (or test).
+ */
+let poolEpoch = 0;
 
 /**
  * How many questions to request per network call.
@@ -301,16 +307,17 @@ function prefetch(config: QuizConfig): void {
   const have = questionPool.get(key)?.length ?? 0;
   if (have >= BATCH_SIZE) return;
 
+  const epoch = poolEpoch;
   const job = (async () => {
     // Try backend first, then OpenTDB.
     let qs = await fetchFromBackend(config, BATCH_SIZE);
     if (!qs.length) {
       qs = await fetchBatchFromOpenTDB(config, BATCH_SIZE).catch(() => []);
     }
-    if (qs.length) {
-      const existing = questionPool.get(key) ?? [];
-      questionPool.set(key, [...existing, ...qs]);
-    }
+    // Cache was cleared while this batch was in flight — drop the stale write.
+    if (epoch !== poolEpoch || !qs.length) return;
+    const existing = questionPool.get(key) ?? [];
+    questionPool.set(key, [...existing, ...qs]);
   })()
     .catch(() => undefined)
     .finally(() => prefetchInFlight.delete(key));
@@ -376,6 +383,7 @@ export function warmQuestions(config: QuizConfig): void {
 
 /** Clear the in-memory question pool (used by tests and manual refresh). */
 export function clearQuestionCache(): void {
+  poolEpoch++;
   questionPool.clear();
   prefetchInFlight.clear();
 }

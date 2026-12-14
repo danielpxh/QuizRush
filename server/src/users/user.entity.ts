@@ -49,6 +49,10 @@ export class User {
   @OneToMany(() => Score, (score) => score.user)
   scores!: Score[];
 
+  /** Cloudinary CDN URL for the user's profile picture. */
+  @Column({ name: 'avatar_url', type: 'varchar', nullable: true, default: null })
+  avatarUrl!: string | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt!: Date;
 }

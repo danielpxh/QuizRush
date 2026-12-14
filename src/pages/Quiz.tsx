@@ -24,6 +24,7 @@ import Timer from '../components/Timer';
 import { useQuiz } from '../context/QuizContext';
 import { useAppActive } from '../hooks/useAppActive';
 import { useAuth } from '../context/AuthContext';
+import { playSound } from '../services/sound';
 import './Quiz.css';
 
 const REVEAL_MS = 1100;
@@ -39,7 +40,8 @@ const Quiz: React.FC = () => {
     offline,
     answer,
     finishQuiz,
-    resetGame
+    resetGame,
+    settings
   } = useQuiz();
   const { syncResult } = useAuth();
 
@@ -81,13 +83,27 @@ const Quiz: React.FC = () => {
     }
   }, [paused]);
 
+  // Guard so finishQuiz is called exactly once per quiz, even if the effect
+  // re-fires because finishQuiz's useCallback identity changes mid-async.
+  const finishCalledRef = useRef(false);
+
+  // Reset the guard whenever a new quiz starts.
+  useEffect(() => {
+    if (total > 0) finishCalledRef.current = false;
+  }, [total]);
+
   // When all questions are done, persist the result, sync it to the backend
   // (best-effort if signed in), and go to results.
   useEffect(() => {
     if (!finished) return;
+    if (finishCalledRef.current) return;
+    finishCalledRef.current = true;
     void (async () => {
       const result = await finishQuiz();
-      if (result) await syncResult(result);
+      if (result) {
+        if (settings.sound) playSound('finish');
+        await syncResult(result);
+      }
       router.push('/results', 'forward', 'replace');
     })();
   }, [finished, finishQuiz, syncResult, router]);

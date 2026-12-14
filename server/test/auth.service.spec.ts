@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { AuthService } from '../src/auth/auth.service.js';
+import { MailService } from '../src/auth/mail.service.js';
 import { UsersService } from '../src/users/users.service.js';
 import type { User } from '../src/users/user.entity.js';
 
@@ -15,6 +16,7 @@ describe('AuthService', () => {
     create: vi.fn(),
   };
   const jwt = { sign: vi.fn(() => 'signed-token') };
+  const mail = { sendPasswordReset: vi.fn(async () => undefined) };
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -23,6 +25,7 @@ describe('AuthService', () => {
         AuthService,
         { provide: UsersService, useValue: users },
         { provide: JwtService, useValue: jwt },
+        { provide: MailService, useValue: mail },
       ],
     }).compile();
     auth = moduleRef.get(AuthService);
@@ -79,7 +82,7 @@ describe('AuthService', () => {
         passwordHash,
       } as User);
 
-      const result = await auth.login({ email: 'a@b.com', password: 'password1' });
+      const result = await auth.login({ identifier: 'a@b.com', password: 'password1' });
       expect(result.accessToken).toBe('signed-token');
     });
 
@@ -93,14 +96,14 @@ describe('AuthService', () => {
       } as User);
 
       await expect(
-        auth.login({ email: 'a@b.com', password: 'wrongpass' }),
+        auth.login({ identifier: 'a@b.com', password: 'wrongpass' }),
       ).rejects.toBeInstanceOf(UnauthorizedException);
     });
 
     it('rejects an unknown email', async () => {
       users.findByEmail.mockResolvedValue(null);
       await expect(
-        auth.login({ email: 'missing@b.com', password: 'password1' }),
+        auth.login({ identifier: 'missing@b.com', password: 'password1' }),
       ).rejects.toBeInstanceOf(UnauthorizedException);
     });
   });

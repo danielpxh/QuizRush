@@ -11,10 +11,12 @@ import {
 } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
 import {
+  globeOutline,
   homeOutline,
+  informationCircleOutline,
   podiumOutline,
   settingsOutline,
-  timeOutline
+  trophyOutline,
 } from 'ionicons/icons';
 import { lazy } from 'react';
 import { QuizProvider } from './context/QuizContext';
@@ -28,6 +30,8 @@ import Home from './pages/Home';
 import History from './pages/History';
 import Settings from './pages/Settings';
 import Leaderboard from './pages/Leaderboard';
+import CommunityPacks from './pages/CommunityPacks';
+import About from './pages/About';
 
 /* Full-screen pages — pre-warmed lazy imports. We kick off the dynamic
    import immediately so the chunk is in-flight before the user navigates.
@@ -93,14 +97,20 @@ const Tabs: React.FC = () => {
         <Route exact path="/tabs/home">
           <Home />
         </Route>
-        <Route exact path="/tabs/history">
-          <History />
-        </Route>
         <Route exact path="/tabs/leaderboard">
           <Leaderboard />
         </Route>
+        <Route exact path="/tabs/achievements">
+          <History />
+        </Route>
+        <Route exact path="/tabs/community">
+          <CommunityPacks />
+        </Route>
         <Route exact path="/tabs/settings">
           <Settings />
+        </Route>
+        <Route exact path="/tabs/about">
+          <About />
         </Route>
         <Route exact path="/tabs">
           <Redirect to="/tabs/home" />
@@ -115,9 +125,13 @@ const Tabs: React.FC = () => {
           <IonIcon aria-hidden="true" icon={podiumOutline} />
           <IonLabel>{t('tab.ranks')}</IonLabel>
         </IonTabButton>
-        <IonTabButton tab="history" href="/tabs/history">
-          <IonIcon aria-hidden="true" icon={timeOutline} />
-          <IonLabel>{t('tab.history')}</IonLabel>
+        <IonTabButton tab="achievements" href="/tabs/achievements">
+          <IonIcon aria-hidden="true" icon={trophyOutline} />
+          <IonLabel>{t('tab.achievements')}</IonLabel>
+        </IonTabButton>
+        <IonTabButton tab="community" href="/tabs/community">
+          <IonIcon aria-hidden="true" icon={globeOutline} />
+          <IonLabel>{t('tab.community')}</IonLabel>
         </IonTabButton>
         <IonTabButton tab="settings" href="/tabs/settings">
           <IonIcon aria-hidden="true" icon={settingsOutline} />

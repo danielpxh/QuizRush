@@ -17,7 +17,10 @@ export const en = {
   'tab.home': 'Home',
   'tab.ranks': 'Ranks',
   'tab.history': 'History',
+  'tab.achievements': 'Achievements',
+  'tab.community': 'Community',
   'tab.settings': 'Settings',
+  'tab.about': 'About',
 
   'home.hero.title': 'Ready to rush?',
   'home.hero.subtitle': 'Beat the clock, build a streak, climb your high score.',
@@ -70,7 +73,10 @@ export const es: Partial<Record<TranslationKey, string>> = {
   'tab.home': 'Inicio',
   'tab.ranks': 'Ranking',
   'tab.history': 'Historial',
+  'tab.achievements': 'Logros',
+  'tab.community': 'Comunidad',
   'tab.settings': 'Ajustes',
+  'tab.about': 'Acerca de',
 
   'home.hero.title': '¿Listo para jugar?',
   'home.hero.subtitle': 'Vence al reloj, encadena aciertos y sube tu puntuación.',

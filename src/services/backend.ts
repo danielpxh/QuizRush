@@ -14,6 +14,7 @@ export interface AuthUser {
   id: string;
   email: string;
   displayName: string;
+  avatarUrl?: string | null;
 }
 
 export interface AuthResponse {
@@ -197,6 +198,7 @@ export interface UpdateProfilePayload {
   email?: string;
   currentPassword?: string;
   newPassword?: string;
+  avatarUrl?: string;
 }
 
 export function updateProfile(
@@ -268,6 +270,96 @@ export function revokeAllSessions(authToken: string): Promise<{ message: string 
   return request<{ message: string }>('/auth/revoke-sessions', {
     method: 'POST',
     token: authToken,
+  });
+}
+
+// --- Community Packs ---
+
+export interface CommunityPackListItem {
+  id: string;
+  name: string;
+  description: string;
+  authorDisplayName: string | null;
+  questionCount: number;
+  tags: string[];
+  downloadCount: number;
+  createdAt: string;
+}
+
+export interface CommunityPackDetail extends CommunityPackListItem {
+  questions: Array<{
+    id: string;
+    type: 'multiple' | 'boolean';
+    difficulty: 'easy' | 'medium' | 'hard';
+    question: string;
+    correctAnswer: string;
+    incorrectAnswers: string[];
+  }>;
+}
+
+export interface CommunityPacksPage {
+  items: CommunityPackListItem[];
+  total: number;
+}
+
+export interface PublishPackPayload {
+  name: string;
+  description?: string;
+  tags?: string;
+  questions: Array<{
+    id: string;
+    type: 'multiple' | 'boolean';
+    difficulty: 'easy' | 'medium' | 'hard';
+    question: string;
+    correctAnswer: string;
+    incorrectAnswers: string[];
+  }>;
+}
+
+export function fetchCommunityPacks(params: {
+  search?: string;
+  tags?: string;
+  sort?: 'newest' | 'popular';
+  limit?: number;
+  offset?: number;
+}): Promise<CommunityPacksPage> {
+  const p = new URLSearchParams();
+  if (params.search) p.set('search', params.search);
+  if (params.tags) p.set('tags', params.tags);
+  if (params.sort) p.set('sort', params.sort);
+  if (params.limit != null) p.set('limit', String(params.limit));
+  if (params.offset != null) p.set('offset', String(params.offset));
+  return request<CommunityPacksPage>(`/community-packs?${p.toString()}`);
+}
+
+export function fetchCommunityPack(id: string): Promise<CommunityPackDetail> {
+  return request<CommunityPackDetail>(`/community-packs/${id}`);
+}
+
+export function downloadCommunityPack(id: string): Promise<CommunityPackDetail> {
+  return request<CommunityPackDetail>(`/community-packs/${id}/download`, {
+    method: 'POST',
+  });
+}
+
+export function publishCommunityPack(
+  token: string,
+  payload: PublishPackPayload,
+): Promise<CommunityPackDetail> {
+  return request<CommunityPackDetail>('/community-packs', {
+    method: 'POST',
+    body: payload,
+    token,
+  });
+}
+
+export function deleteCommunityPack(
+  token: string,
+  id: string,
+): Promise<void> {
+  return request<void>(`/community-packs/${id}`, {
+    method: 'DELETE',
+    token,
   });
 }
 
