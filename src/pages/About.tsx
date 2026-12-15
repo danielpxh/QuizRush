@@ -11,11 +11,9 @@ import {
   IonToolbar,
 } from '@ionic/react';
 import {
-  codeSlashOutline,
   documentTextOutline,
   globeOutline,
   logoGithub,
-  rocketOutline,
   shieldCheckmarkOutline,
 } from 'ionicons/icons';
 import Logo from '../components/Logo';
@@ -46,27 +44,6 @@ const About: React.FC = () => {
           </p>
         </div>
 
-        {/* App info */}
-        <IonList inset>
-          <IonListHeader>
-            <IonLabel>App</IonLabel>
-          </IonListHeader>
-          <IonItem>
-            <IonIcon slot="start" icon={rocketOutline} color="primary" />
-            <IonLabel>
-              <h3>Version</h3>
-              <p>{APP_VERSION}</p>
-            </IonLabel>
-          </IonItem>
-          <IonItem>
-            <IonIcon slot="start" icon={codeSlashOutline} color="primary" />
-            <IonLabel>
-              <h3>Built with</h3>
-              <p>Ionic · React · Capacitor · NestJS</p>
-            </IonLabel>
-          </IonItem>
-        </IonList>
-
         {/* Links */}
         <IonList inset>
           <IonListHeader>
@@ -75,12 +52,12 @@ const About: React.FC = () => {
           <IonItem
             button
             detail
-            href="https://github.com"
+            href="https://github.com/danielpxh"
             target="_blank"
             rel="noopener noreferrer"
           >
             <IonIcon slot="start" icon={logoGithub} color="dark" />
-            <IonLabel>Source code</IonLabel>
+            <IonLabel>@danielpxh</IonLabel>
           </IonItem>
           <IonItem
             button

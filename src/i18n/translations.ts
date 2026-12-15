@@ -55,6 +55,9 @@ export const en = {
   'settings.sound': 'Sound effects',
   'settings.language': 'Language',
   'settings.account': 'Account',
+  'settings.legal': 'Legal',
+  'settings.terms': 'Terms of Service',
+  'settings.privacy': 'Privacy Policy',
 
   'results.playAgain': 'Play again',
   'results.home': 'Home',
@@ -111,6 +114,9 @@ export const es: Partial<Record<TranslationKey, string>> = {
   'settings.sound': 'Efectos de sonido',
   'settings.language': 'Idioma',
   'settings.account': 'Cuenta',
+  'settings.legal': 'Legal',
+  'settings.terms': 'Términos del servicio',
+  'settings.privacy': 'Política de privacidad',
 
   'results.playAgain': 'Jugar de nuevo',
   'results.home': 'Inicio',

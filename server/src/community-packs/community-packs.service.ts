@@ -25,7 +25,7 @@ export interface PackDetail extends PackListItem {
   questions: unknown[];
 }
 
-type SortBy = 'newest' | 'popular';
+type SortBy = 'newest' | 'popular' | 'name' | 'questions';
 
 @Injectable()
 export class CommunityPacksService implements OnModuleInit {
@@ -59,12 +59,20 @@ export class CommunityPacksService implements OnModuleInit {
 
   async findAll(opts: {
     search?: string;
-    tags?: string;
+    tags?: string[];
     sort?: SortBy;
+    minQuestions?: number;
     limit?: number;
     offset?: number;
   }): Promise<{ items: PackListItem[]; total: number }> {
-    const { search, tags, sort = 'newest', limit = 20, offset = 0 } = opts;
+    const {
+      search,
+      tags,
+      sort = 'newest',
+      minQuestions,
+      limit = 20,
+      offset = 0,
+    } = opts;
 
     const qb = this.repo.createQueryBuilder('p');
 
@@ -72,21 +80,36 @@ export class CommunityPacksService implements OnModuleInit {
       qb.andWhere('p.name ILIKE :search', { search: `%${search.trim()}%` });
     }
 
-    if (tags?.trim()) {
-      // Filter packs that contain ALL requested tags (comma-separated).
-      const tagList = tags
-        .split(',')
+    if (tags?.length) {
+      // Filter packs that contain ALL requested tags.
+      tags
         .map((t) => t.trim().toLowerCase())
-        .filter(Boolean);
-      tagList.forEach((tag, i) => {
-        qb.andWhere(`p.tags ILIKE :tag${i}`, { [`tag${i}`]: `%${tag}%` });
-      });
+        .filter(Boolean)
+        .forEach((tag, i) => {
+          qb.andWhere(`p.tags ILIKE :tag${i}`, { [`tag${i}`]: `%${tag}%` });
+        });
     }
 
-    qb.orderBy(
-      sort === 'popular' ? 'p.downloadCount' : 'p.createdAt',
-      'DESC',
-    );
+    if (minQuestions && minQuestions > 0) {
+      qb.andWhere('p.questionCount >= :minQuestions', { minQuestions });
+    }
+
+    switch (sort) {
+      case 'popular':
+        qb.orderBy('p.downloadCount', 'DESC');
+        break;
+      case 'name':
+        qb.orderBy('p.name', 'ASC');
+        break;
+      case 'questions':
+        qb.orderBy('p.questionCount', 'DESC');
+        break;
+      case 'newest':
+      default:
+        qb.orderBy('p.createdAt', 'DESC');
+        break;
+    }
+
     qb.select([
       'p.id',
       'p.name',

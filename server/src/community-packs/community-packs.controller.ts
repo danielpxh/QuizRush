@@ -20,20 +20,29 @@ export class CommunityPacksController {
 
   /**
    * GET /community-packs
-   * Public. Query params: search, tags, sort (newest|popular), limit, offset.
+   * Public. Query params: search, tags (comma-separated, AND semantics),
+   * sort (newest|popular|name|questions), minQuestions, limit, offset.
    */
   @Get()
   list(
     @Query('search') search?: string,
     @Query('tags') tags?: string,
-    @Query('sort') sort?: 'newest' | 'popular',
+    @Query('sort') sort?: 'newest' | 'popular' | 'name' | 'questions',
+    @Query('minQuestions') minQuestions?: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ) {
+    const min = minQuestions ? parseInt(minQuestions, 10) : 0;
     return this.svc.findAll({
       search,
-      tags,
+      tags: tags
+        ? tags
+            .split(',')
+            .map((t) => t.trim())
+            .filter(Boolean)
+        : undefined,
       sort,
+      minQuestions: Number.isFinite(min) && min > 0 ? min : undefined,
       limit: limit ? parseInt(limit, 10) : 20,
       offset: offset ? parseInt(offset, 10) : 0,
     });

@@ -48,6 +48,8 @@ const SharedResultModule  = import('./pages/SharedResult');
 const ForgotPasswordModule = import('./pages/ForgotPassword');
 const ResetPasswordModule  = import('./pages/ResetPassword');
 const AuthCallbackModule   = import('./pages/AuthCallback');
+const TermsModule          = import('./pages/Terms');
+const PrivacyModule        = import('./pages/Privacy');
 
 const Quiz          = lazy(() => QuizModule);
 const Results       = lazy(() => ResultsModule);
@@ -58,6 +60,8 @@ const SharedResult  = lazy(() => SharedResultModule);
 const ForgotPassword = lazy(() => ForgotPasswordModule);
 const ResetPassword  = lazy(() => ResetPasswordModule);
 const AuthCallback   = lazy(() => AuthCallbackModule);
+const Terms          = lazy(() => TermsModule);
+const Privacy        = lazy(() => PrivacyModule);
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/react/css/core.css';
@@ -181,6 +185,14 @@ const App: React.FC = () => (
               </Route>
               <Route exact path="/auth/callback">
                 <AuthCallback />
+              </Route>
+
+              {/* Legal pages */}
+              <Route exact path="/terms">
+                <Terms />
+              </Route>
+              <Route exact path="/privacy">
+                <Privacy />
               </Route>
 
               {/* Tab shell — only matches /tabs and /tabs/* */}

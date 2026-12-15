@@ -1,0 +1,62 @@
+.qr-legal {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 8px 4px 48px;
+}
+
+.qr-legal-head {
+  text-align: center;
+  padding: 28px 20px 8px;
+}
+
+.qr-legal-head h1 {
+  margin: 0 0 4px;
+  font-size: 1.7rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.qr-legal-head ion-note {
+  font-size: 0.8rem;
+}
+
+.qr-legal section {
+  padding: 14px 20px 4px;
+}
+
+.qr-legal h2 {
+  font-size: 1.02rem;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.qr-legal p,
+.qr-legal li {
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--ion-text-color);
+}
+
+.qr-legal p {
+  margin: 0 0 10px;
+}
+
+.qr-legal ul {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+
+.qr-legal li {
+  margin-bottom: 4px;
+}
+
+.qr-legal a {
+  color: var(--ion-color-primary);
+  text-decoration: none;
+}
+
+.qr-legal .qr-legal-divider {
+  height: 1px;
+  background: var(--qr-border);
+  margin: 12px 16px 0;
+}

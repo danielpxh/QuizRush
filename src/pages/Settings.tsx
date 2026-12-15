@@ -18,9 +18,11 @@ import {
 import {
   chevronForwardOutline,
   colorPaletteOutline,
+  documentTextOutline,
   languageOutline,
   personCircleOutline,
   pulseOutline,
+  shieldCheckmarkOutline,
   volumeHighOutline
 } from 'ionicons/icons';
 import Logo from '../components/Logo';
@@ -139,6 +141,22 @@ const Settings: React.FC = () => {
             >
               {t('settings.sound')}
             </IonToggle>
+          </IonItem>
+        </IonList>
+
+        <IonList inset>
+          <IonListHeader>
+            <IonLabel>{t('settings.legal')}</IonLabel>
+          </IonListHeader>
+          <IonItem button routerLink="/terms" detail={true}>
+            <IonIcon slot="start" icon={documentTextOutline} />
+            <IonLabel>{t('settings.terms')}</IonLabel>
+            <IonIcon slot="end" icon={chevronForwardOutline} color="medium" />
+          </IonItem>
+          <IonItem button routerLink="/privacy" detail={true}>
+            <IonIcon slot="start" icon={shieldCheckmarkOutline} />
+            <IonLabel>{t('settings.privacy')}</IonLabel>
+            <IonIcon slot="end" icon={chevronForwardOutline} color="medium" />
           </IonItem>
         </IonList>
 

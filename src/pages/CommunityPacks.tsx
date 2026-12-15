@@ -17,8 +17,8 @@ import {
   IonRefresher,
   IonRefresherContent,
   IonSearchbar,
-  IonSegment,
-  IonSegmentButton,
+  IonSelect,
+  IonSelectOption,
   IonSpinner,
   IonText,
   IonTextarea,
@@ -30,14 +30,14 @@ import {
   type RefresherCustomEvent,
 } from '@ionic/react';
 import {
+  closeCircleOutline,
   cloudDownloadOutline,
   cloudUploadOutline,
+  filterOutline,
   globeOutline,
   playOutline,
-  timeOutline,
-  trendingUpOutline,
 } from 'ionicons/icons';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Logo from '../components/Logo';
 import { useAuth } from '../context/AuthContext';
 import { useQuiz } from '../context/QuizContext';
@@ -48,6 +48,7 @@ import {
   fetchCommunityPacks,
   publishCommunityPack,
   type CommunityPackListItem,
+  type CommunityPackSort,
 } from '../services/backend';
 import type { CustomPack } from '../types/quiz';
 import './CommunityPacks.css';
@@ -65,7 +66,19 @@ function timeAgo(iso: string): string {
   return `${Math.floor(months / 12)}y ago`;
 }
 
-type SortMode = 'newest' | 'popular';
+interface PackFilters {
+  search: string;
+  sort: CommunityPackSort;
+  tags: string[];
+  minQuestions: number;
+}
+
+const DEFAULT_FILTERS: PackFilters = {
+  search: '',
+  sort: 'newest',
+  tags: [],
+  minQuestions: 0,
+};
 
 const CommunityPacks: React.FC = () => {
   const router = useIonRouter();
@@ -75,8 +88,8 @@ const CommunityPacks: React.FC = () => {
   const [items, setItems] = useState<CommunityPackListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [sort, setSort] = useState<SortMode>('newest');
-  const [search, setSearch] = useState('');
+  const [filters, setFilters] = useState<PackFilters>(DEFAULT_FILTERS);
+  const [showFilters, setShowFilters] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -92,8 +105,11 @@ const CommunityPacks: React.FC = () => {
   const searchDebounce = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const infiniteRef = useRef<HTMLIonInfiniteScrollElement>(null);
 
+  // Stable dependency for reload effects: filters serialized.
+  const filtersKey = `${filters.sort}|${filters.tags.join(',')}|${filters.minQuestions}`;
+
   const load = useCallback(
-    async (reset: boolean, currentSearch: string, currentSort: SortMode) => {
+    async (reset: boolean, current: PackFilters) => {
       if (!backendEnabled) return;
       if (reset) {
         setLoading(true);
@@ -101,8 +117,10 @@ const CommunityPacks: React.FC = () => {
       }
       try {
         const page = await fetchCommunityPacks({
-          search: currentSearch.trim() || undefined,
-          sort: currentSort,
+          search: current.search.trim() || undefined,
+          sort: current.sort,
+          tags: current.tags.length ? current.tags : undefined,
+          minQuestions: current.minQuestions || undefined,
           limit: PAGE_SIZE,
           offset: offset.current,
         });
@@ -124,21 +142,40 @@ const CommunityPacks: React.FC = () => {
     [backendEnabled],
   );
 
-  // Initial load + reload when sort changes
+  // Reload whenever sort/tag/min-question filters change (search is debounced).
   useEffect(() => {
-    void load(true, search, sort);
-  }, [sort]); // eslint-disable-line react-hooks/exhaustive-deps
+    void load(true, filters);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtersKey]);
+
+  // Tag choices are derived from the packs currently loaded.
+  const availableTags = useMemo(() => {
+    const set = new Set<string>();
+    items.forEach((p) => p.tags.forEach((t) => set.add(t)));
+    return Array.from(set).sort();
+  }, [items]);
+
+  const filtersActive =
+    filters.search.trim() !== '' ||
+    filters.tags.length > 0 ||
+    filters.minQuestions > 0 ||
+    filters.sort !== DEFAULT_FILTERS.sort;
 
   const onSearch = (value: string) => {
-    setSearch(value);
+    setFilters((f) => ({ ...f, search: value }));
     clearTimeout(searchDebounce.current);
     searchDebounce.current = setTimeout(() => {
-      void load(true, value, sort);
+      void load(true, { ...filters, search: value });
     }, 350);
   };
 
+  const clearFilters = () => {
+    setFilters(DEFAULT_FILTERS);
+    void load(true, DEFAULT_FILTERS);
+  };
+
   const onRefresh = async (e: RefresherCustomEvent) => {
-    await load(true, search, sort);
+    await load(true, filters);
     await e.detail.complete();
   };
 
@@ -147,7 +184,7 @@ const CommunityPacks: React.FC = () => {
       await e.target.complete();
       return;
     }
-    await load(false, search, sort);
+    await load(false, filters);
     await e.target.complete();
   };
 
@@ -228,7 +265,7 @@ const CommunityPacks: React.FC = () => {
       });
       setShowPublish(false);
       setToast(`"${pack.name}" published to community!`);
-      void load(true, search, sort);
+      void load(true, filters);
     } catch (e) {
       setPublishError(e instanceof ApiError ? e.message : 'Publish failed');
     } finally {
@@ -266,37 +303,96 @@ const CommunityPacks: React.FC = () => {
             <Logo size={30} />
             <span className="qr-tab-page">Community</span>
           </div>
-          {user && myPacks.length > 0 && (
-            <IonButtons slot="end">
+          <IonButtons slot="end">
+            <IonButton
+              fill="clear"
+              color={filtersActive ? 'primary' : 'medium'}
+              onClick={() => setShowFilters((v) => !v)}
+              aria-label="Toggle sort and filters"
+            >
+              <IonIcon slot="icon-only" icon={filterOutline} />
+            </IonButton>
+            {user && myPacks.length > 0 && (
               <IonButton fill="clear" onClick={openPublish} aria-label="Publish a pack">
                 <IonIcon slot="icon-only" icon={cloudUploadOutline} />
               </IonButton>
-            </IonButtons>
-          )}
+            )}
+          </IonButtons>
         </IonToolbar>
         <IonToolbar>
           <IonSearchbar
-            value={search}
+            value={filters.search}
             onIonInput={(e) => onSearch(e.detail.value ?? '')}
             placeholder="Search packs…"
             debounce={0}
           />
         </IonToolbar>
-        <IonToolbar>
-          <IonSegment
-            value={sort}
-            onIonChange={(e) => setSort(e.detail.value as SortMode)}
-          >
-            <IonSegmentButton value="newest">
-              <IonIcon icon={timeOutline} />
-              <IonLabel>Newest</IonLabel>
-            </IonSegmentButton>
-            <IonSegmentButton value="popular">
-              <IonIcon icon={trendingUpOutline} />
-              <IonLabel>Popular</IonLabel>
-            </IonSegmentButton>
-          </IonSegment>
-        </IonToolbar>
+
+        {/* Sort + filter controls */}
+        {showFilters && (
+          <IonToolbar className="qr-cfilter-toolbar">
+            <div className="qr-cfilter-row">
+              <IonSelect
+                label="Sort"
+                labelPlacement="stacked"
+                interface="popover"
+                value={filters.sort}
+                onIonChange={(e) =>
+                  setFilters((f) => ({ ...f, sort: e.detail.value as CommunityPackSort }))
+                }
+                className="qr-cfilter-select"
+              >
+                <IonSelectOption value="newest">Newest first</IonSelectOption>
+                <IonSelectOption value="popular">Most downloaded</IonSelectOption>
+                <IonSelectOption value="name">Name A–Z</IonSelectOption>
+                <IonSelectOption value="questions">Most questions</IonSelectOption>
+              </IonSelect>
+              <IonSelect
+                label="Tags"
+                labelPlacement="stacked"
+                interface="popover"
+                multiple
+                value={filters.tags}
+                onIonChange={(e) =>
+                  setFilters((f) => ({ ...f, tags: (e.detail.value as string[]) ?? [] }))
+                }
+                className="qr-cfilter-select"
+              >
+                {availableTags.map((tag) => (
+                  <IonSelectOption key={tag} value={tag}>
+                    {tag}
+                  </IonSelectOption>
+                ))}
+              </IonSelect>
+              <IonSelect
+                label="Questions"
+                labelPlacement="stacked"
+                interface="popover"
+                value={filters.minQuestions}
+                onIonChange={(e) =>
+                  setFilters((f) => ({
+                    ...f,
+                    minQuestions: (e.detail.value as number) ?? 0,
+                  }))
+                }
+                className="qr-cfilter-select"
+              >
+                <IonSelectOption value={0}>Any size</IonSelectOption>
+                <IonSelectOption value={5}>5+ questions</IonSelectOption>
+                <IonSelectOption value={10}>10+ questions</IonSelectOption>
+                <IonSelectOption value={20}>20+ questions</IonSelectOption>
+              </IonSelect>
+            </div>
+            {filtersActive && (
+              <div className="qr-cfilter-clear">
+                <IonButton fill="clear" size="small" onClick={clearFilters}>
+                  <IonIcon slot="start" icon={closeCircleOutline} />
+                  Clear search & filters
+                </IonButton>
+              </div>
+            )}
+          </IonToolbar>
+        )}
       </IonHeader>
 
       <IonContent fullscreen>
@@ -313,26 +409,38 @@ const CommunityPacks: React.FC = () => {
             <IonIcon icon={globeOutline} />
             <h2>Couldn't load packs</h2>
             <p>{error}</p>
-            <IonButton onClick={() => void load(true, search, sort)}>Retry</IonButton>
+            <IonButton onClick={() => void load(true, filters)}>Retry</IonButton>
           </div>
         ) : items.length === 0 ? (
           <div className="qr-cpacks-offline">
             <IonIcon icon={globeOutline} />
             <h2>No packs found</h2>
             <p>
-              {search
-                ? 'Try a different search term.'
+              {filtersActive
+                ? 'No packs match your search or filters — try clearing them.'
                 : 'Be the first to publish a community pack!'}
             </p>
-            {user && myPacks.length > 0 && !search && (
+            {user && myPacks.length > 0 && !filtersActive && (
               <IonButton onClick={openPublish}>
                 <IonIcon slot="start" icon={cloudUploadOutline} />
                 Publish a pack
               </IonButton>
             )}
+            {filtersActive && (
+              <IonButton fill="outline" onClick={clearFilters}>
+                Clear filters
+              </IonButton>
+            )}
           </div>
         ) : (
           <>
+            {filtersActive && (
+              <div className="qr-cpacks-count">
+                <IonNote>
+                  Showing {items.length} of {total} pack{total === 1 ? '' : 's'}
+                </IonNote>
+              </div>
+            )}
             <IonList>
               {items.map((item) => (
                 <IonItem key={item.id} className="qr-cpack-item">

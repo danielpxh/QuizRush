@@ -117,3 +117,39 @@
   display: flex;
   align-items: center;
 }
+
+/* Sort + filter toolbar */
+.qr-cfilter-toolbar {
+  --padding-start: 0;
+  --padding-end: 0;
+  --padding-top: 0;
+  --padding-bottom: 4px;
+}
+
+.qr-cfilter-row {
+  display: flex;
+  gap: 6px;
+  padding: 2px 12px 4px;
+}
+
+.qr-cfilter-select {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.82rem;
+  --padding-start: 8px;
+  --padding-end: 4px;
+  --padding-top: 4px;
+  --padding-bottom: 4px;
+  max-width: 33%;
+}
+
+.qr-cfilter-clear {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 12px 2px;
+}
+
+.qr-cpacks-count {
+  padding: 8px 20px 0;
+  text-align: center;
+}

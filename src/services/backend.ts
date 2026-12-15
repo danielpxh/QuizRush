@@ -316,17 +316,21 @@ export interface PublishPackPayload {
   }>;
 }
 
+export type CommunityPackSort = 'newest' | 'popular' | 'name' | 'questions';
+
 export function fetchCommunityPacks(params: {
   search?: string;
-  tags?: string;
-  sort?: 'newest' | 'popular';
+  tags?: string[];
+  sort?: CommunityPackSort;
+  minQuestions?: number;
   limit?: number;
   offset?: number;
 }): Promise<CommunityPacksPage> {
   const p = new URLSearchParams();
   if (params.search) p.set('search', params.search);
-  if (params.tags) p.set('tags', params.tags);
+  if (params.tags?.length) p.set('tags', params.tags.join(','));
   if (params.sort) p.set('sort', params.sort);
+  if (params.minQuestions) p.set('minQuestions', String(params.minQuestions));
   if (params.limit != null) p.set('limit', String(params.limit));
   if (params.offset != null) p.set('offset', String(params.offset));
   return request<CommunityPacksPage>(`/community-packs?${p.toString()}`);
