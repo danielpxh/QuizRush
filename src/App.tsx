@@ -98,6 +98,11 @@ const Tabs: React.FC = () => {
   return (
     <IonTabs>
       <IonRouterOutlet>
+        {/* Root path renders Home directly, so the bare URL "/" shows the
+            Home tab without a redirect hop. */}
+        <Route exact path="/">
+          <Home />
+        </Route>
         <Route exact path="/tabs/home">
           <Home />
         </Route>
@@ -200,9 +205,9 @@ const App: React.FC = () => (
                 <Tabs />
               </Route>
 
-              {/* Root redirect */}
+              {/* Root — render the tab shell directly; Home shows at "/" */}
               <Route exact path="/">
-                <Redirect to="/tabs/home" />
+                <Tabs />
               </Route>
             </IonRouterOutlet>
           </IonReactRouter>
