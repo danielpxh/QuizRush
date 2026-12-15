@@ -17,6 +17,7 @@ import {
   shieldCheckmarkOutline,
 } from 'ionicons/icons';
 import Logo from '../components/Logo';
+import BrandLink from '../components/BrandLink';
 import './About.css';
 
 const APP_VERSION = '1.2.0';
@@ -26,10 +27,7 @@ const About: React.FC = () => {
     <IonPage>
       <IonHeader>
         <IonToolbar>
-          <div className="qr-tab-brand">
-            <Logo size={30} />
-            <span className="qr-tab-page">About</span>
-          </div>
+          <BrandLink page="About" logoSize={30} />
         </IonToolbar>
       </IonHeader>
 

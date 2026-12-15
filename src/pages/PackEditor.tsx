@@ -23,7 +23,7 @@ import {
 import { addOutline, saveOutline, trashOutline } from 'ionicons/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import Logo from '../components/Logo';
+import BrandLink from '../components/BrandLink';
 import { useQuiz } from '../context/QuizContext';
 import {
   isQuestionComplete,
@@ -103,10 +103,7 @@ const PackEditor: React.FC = () => {
           <IonButtons slot="start">
             <IonBackButton defaultHref="/packs" />
           </IonButtons>
-          <div className="qr-tab-brand">
-            <Logo size={26} />
-            <span className="qr-tab-page">Edit Pack</span>
-          </div>
+          <BrandLink page="Edit Pack" logoSize={26} />
         </IonToolbar>
       </IonHeader>
 

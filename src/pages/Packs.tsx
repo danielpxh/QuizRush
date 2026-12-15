@@ -27,7 +27,7 @@ import {
   trashOutline,
 } from 'ionicons/icons';
 import { useRef, useState } from 'react';
-import Logo from '../components/Logo';
+import BrandLink from '../components/BrandLink';
 import { useQuiz } from '../context/QuizContext';
 import { newPack, playableCount } from '../services/customPacks';
 import type { CustomPack } from '../types/quiz';
@@ -103,10 +103,7 @@ const Packs: React.FC = () => {
           <IonButtons slot="start">
             <IonBackButton defaultHref="/tabs/home" />
           </IonButtons>
-          <div className="qr-tab-brand">
-            <Logo size={28} />
-            <span className="qr-tab-page">My Packs</span>
-          </div>
+          <BrandLink page="My Packs" logoSize={28} />
           <IonButtons slot="end">
             {packs.length > 0 && (
               <IonButton

@@ -16,6 +16,7 @@ import { eyeOffOutline, eyeOutline } from 'ionicons/icons';
 import { useState } from 'react';
 import { useHistory, useLocation } from 'react-router-dom';
 import Logo from '../components/Logo';
+import BrandLink from '../components/BrandLink';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../services/backend';
 
@@ -70,10 +71,7 @@ const ResetPassword: React.FC = () => {
     <IonPage>
       <IonHeader>
         <IonToolbar>
-          <div className="qr-tab-brand">
-            <Logo size={28} />
-            <span className="qr-tab-page">New password</span>
-          </div>
+          <BrandLink page="New password" logoSize={28} />
         </IonToolbar>
       </IonHeader>
 

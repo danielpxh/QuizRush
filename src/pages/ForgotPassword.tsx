@@ -15,6 +15,7 @@ import {
 } from '@ionic/react';
 import { useState } from 'react';
 import Logo from '../components/Logo';
+import BrandLink from '../components/BrandLink';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../services/backend';
 
@@ -46,10 +47,7 @@ const ForgotPassword: React.FC = () => {
           <IonButtons slot="start">
             <IonBackButton defaultHref="/account" />
           </IonButtons>
-          <div className="qr-tab-brand">
-            <Logo size={28} />
-            <span className="qr-tab-page">Reset password</span>
-          </div>
+          <BrandLink page="Reset password" logoSize={28} />
         </IonToolbar>
       </IonHeader>
 

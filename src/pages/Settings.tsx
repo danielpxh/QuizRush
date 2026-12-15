@@ -26,6 +26,7 @@ import {
   volumeHighOutline
 } from 'ionicons/icons';
 import Logo from '../components/Logo';
+import BrandLink from '../components/BrandLink';
 import { useQuiz } from '../context/QuizContext';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
@@ -42,10 +43,7 @@ const Settings: React.FC = () => {
     <IonPage>
       <IonHeader>
         <IonToolbar>
-          <div className="qr-tab-brand">
-            <Logo size={30} />
-            <span className="qr-tab-page">Settings</span>
-          </div>
+          <BrandLink page="Settings" logoSize={30} />
         </IonToolbar>
       </IonHeader>
       <IonContent fullscreen>

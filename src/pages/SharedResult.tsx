@@ -13,7 +13,7 @@ import {
 import { homeOutline, timeOutline, flameOutline, checkmarkCircle } from 'ionicons/icons';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import Logo from '../components/Logo';
+import BrandLink from '../components/BrandLink';
 import { getSharedResult, type SharedResultData } from '../services/backend';
 import { accuracy } from '../services/scoring';
 import './Results.css';
@@ -48,10 +48,7 @@ const SharedResultPage: React.FC = () => {
     <IonPage>
       <IonHeader>
         <IonToolbar>
-          <div className="qr-tab-brand">
-            <Logo size={30} />
-            <span className="qr-tab-page">Shared Result</span>
-          </div>
+          <BrandLink page="Shared Result" logoSize={30} />
         </IonToolbar>
       </IonHeader>
 

@@ -38,7 +38,7 @@ import {
   playOutline,
 } from 'ionicons/icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Logo from '../components/Logo';
+import BrandLink from '../components/BrandLink';
 import { useAuth } from '../context/AuthContext';
 import { useQuiz } from '../context/QuizContext';
 import {
@@ -278,10 +278,7 @@ const CommunityPacks: React.FC = () => {
       <IonPage>
         <IonHeader>
           <IonToolbar>
-            <div className="qr-tab-brand">
-              <Logo size={30} />
-              <span className="qr-tab-page">Community</span>
-            </div>
+            <BrandLink page="Community" logoSize={30} />
           </IonToolbar>
         </IonHeader>
         <IonContent>
@@ -299,10 +296,7 @@ const CommunityPacks: React.FC = () => {
     <IonPage>
       <IonHeader>
         <IonToolbar>
-          <div className="qr-tab-brand">
-            <Logo size={30} />
-            <span className="qr-tab-page">Community</span>
-          </div>
+          <BrandLink page="Community" logoSize={30} />
           <IonButtons slot="end">
             <IonButton
               fill="clear"

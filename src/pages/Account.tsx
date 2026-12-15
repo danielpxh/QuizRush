@@ -36,6 +36,7 @@ import {
 import { useRef, useState } from 'react';
 import { useHistory } from 'react-router-dom';
 import Logo from '../components/Logo';
+import BrandLink from '../components/BrandLink';
 import { useAuth } from '../context/AuthContext';
 import { useQuiz } from '../context/QuizContext';
 import { ApiError, getGoogleAuthUrl } from '../services/backend';
@@ -195,10 +196,7 @@ const Account: React.FC = () => {
           <IonButtons slot="start">
             <IonBackButton defaultHref="/tabs/settings" />
           </IonButtons>
-          <div className="qr-tab-brand">
-            <Logo size={28} />
-            <span className="qr-tab-page">Account</span>
-          </div>
+          <BrandLink page="Account" logoSize={28} />
           {user && editing && (
             <IonButtons slot="end">
               <IonButton onClick={() => setEditing(null)} color="medium">Cancel</IonButton>

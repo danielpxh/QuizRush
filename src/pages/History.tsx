@@ -29,7 +29,7 @@ import {
   trophyOutline
 } from 'ionicons/icons';
 import { useMemo, useState } from 'react';
-import Logo from '../components/Logo';
+import BrandLink from '../components/BrandLink';
 import { useQuiz } from '../context/QuizContext';
 import { accuracy } from '../services/scoring';
 import { evaluateAchievements } from '../services/achievements';
@@ -130,10 +130,7 @@ const History: React.FC = () => {
     <IonPage>
       <IonHeader>
         <IonToolbar>
-          <div className="qr-tab-brand">
-            <Logo size={30} />
-            <span className="qr-tab-page">Achievements</span>
-          </div>
+          <BrandLink page="Achievements" logoSize={30} />
           {history.length > 0 && (
             <IonButtons slot="end">
               <IonButton

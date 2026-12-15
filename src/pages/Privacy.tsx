@@ -6,7 +6,7 @@ import {
   IonPage,
   IonToolbar,
 } from '@ionic/react';
-import Logo from '../components/Logo';
+import BrandLink from '../components/BrandLink';
 import './Legal.css';
 
 const EFFECTIVE = 'December 15, 2026';
@@ -16,10 +16,7 @@ const Privacy: React.FC = () => (
     <IonHeader>
       <IonToolbar>
         <IonBackButton defaultHref="/tabs/settings" />
-        <div className="qr-tab-brand">
-          <Logo size={28} />
-          <span className="qr-tab-page">Privacy Policy</span>
-        </div>
+        <BrandLink page="Privacy Policy" logoSize={28} />
       </IonToolbar>
     </IonHeader>
     <IonContent fullscreen>

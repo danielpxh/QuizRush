@@ -24,7 +24,7 @@ import {
 } from 'ionicons/icons';
 import { useState } from 'react';
 import { Redirect } from 'react-router-dom';
-import Logo from '../components/Logo';
+import BrandLink from '../components/BrandLink';
 import { useQuiz } from '../context/QuizContext';
 import { useAuth } from '../context/AuthContext';
 import { accuracy } from '../services/scoring';
@@ -89,10 +89,7 @@ const Results: React.FC = () => {
     <IonPage>
       <IonHeader>
         <IonToolbar>
-          <div className="qr-tab-brand">
-            <Logo size={30} />
-            <span className="qr-tab-page">Results</span>
-          </div>
+          <BrandLink page="Results" logoSize={30} />
         </IonToolbar>
       </IonHeader>
 
