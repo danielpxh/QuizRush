@@ -5,6 +5,22 @@ Written from a developer perspective — what changed, why, and what was fixed.
 
 ---
 
+## [Unreleased] — frontend CI, Quiz pause tests, cleanup fixes
+
+### Added
+- **Frontend CI workflow** (`.github/workflows/ci.yml`) — runs on every push and pull request: Node 20 checkout, `npm install` (plain install, since `package-lock.json` is currently out of step with `package.json`), `tsc --noEmit`, `eslint src`, `vitest` run, and the production build. Cypress/Playwright browser downloads are disabled via env vars to keep runners fast; the existing `android-build.yml` workflow is unchanged.
+- **Quiz pause-mode page tests** (`tests/pages/Quiz.test.tsx`) — renders the Quiz page against a mocked QuizContext and asserts the pause button is absent for standard, daily, and custom games and present only in practice mode, locking in the practice-only pause behaviour introduced with Practice Mode.
+
+### Fixed
+- **Result saving after an account switch** (`src/context/QuizContext.tsx`) — `finishQuiz` now lists `userId` in its `useCallback` dependencies, so finishing a quiz saves the result under the currently signed-in account instead of a stale `userId` captured when the callback was created.
+- **BOM stripping and formula escaping in pack import/export** (`src/services/packFiles.ts`) — CSV/JSON BOM removal now matches the explicit `\uFEFF` character (an earlier edit had emptied the pattern), and the CSV formula-prefix guard's character class was corrected (`[+-]` was mis-escaped to `[+\-]`), restoring the apostrophe guard for `+`/`-`-prefixed cells.
+
+### Changed
+- **Quiz toolbar spacing** (`src/pages/Quiz.css`) — the score badge gets trailing margin when it is the last toolbar element, since scored games no longer render a pause button beside it.
+- **Repo hygiene** — removed unused imports (`informationCircleOutline` in `src/App.tsx`, the `CustomPack` type in `src/pages/Packs.tsx`), and `.gitignore` now keeps local Claude Code setup (`.claude/`, `CLAUDE.md`) out of the repository.
+
+---
+
 ## [Unreleased] — Practice Mode from Home
 
 ### Added
