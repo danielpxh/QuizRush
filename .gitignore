@@ -38,3 +38,7 @@ yarn-error.log*
 # Optional eslint cache
 .eslintcache
 
+
+# Claude Code setup, kept on this computer only
+.claude/
+CLAUDE.md

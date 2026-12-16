@@ -201,7 +201,7 @@ export const QuizProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     setLastResult(result);
     return result;
-  }, [config, records, score, questions.length]);
+  }, [config, records, score, questions.length, userId]);
 
   const resetGame = useCallback(() => {
     setConfig(null);

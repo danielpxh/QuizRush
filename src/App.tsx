@@ -14,7 +14,6 @@ import {
   globeOutline,
   albumsOutline,
   homeOutline,
-  informationCircleOutline,
   podiumOutline,
   settingsOutline,
   trophyOutline,

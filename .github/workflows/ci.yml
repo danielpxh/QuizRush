@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    env:
+      CYPRESS_INSTALL_BINARY: 0
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # npm install, not npm ci: package-lock.json is out of step with package.json.
+      - run: npm install --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - run: npx eslint src
+      - run: npm test
+      - run: npm run build

@@ -84,7 +84,7 @@ function build(groups: Array<{ name: string; questions: Raw[] }>): ImportResult 
 
 /** Split CSV text into rows, honouring quoted cells. */
 function delimitedRows(input: string, separator?: string): string[][] {
-  const src = input.replace(/^﻿/, '');
+  const src = input.replace(/^\uFEFF/, '');
   const firstLine = src.split(/\r?\n/, 1)[0];
   // Excel in some regions saves CSV with semicolons.
   const sep = separator ?? (firstLine.includes(';') && !firstLine.includes(',') ? ';' : ',');
@@ -191,7 +191,7 @@ function parseAiken(input: string, fallbackName: string): ImportResult {
 }
 
 function parseJson(input: string, fallbackName: string): ImportResult {
-  const data = JSON.parse(input.replace(/^﻿/, '')) as unknown;
+  const data = JSON.parse(input.replace(/^\uFEFF/, '')) as unknown;
   const items = (Array.isArray(data) ? data : [data]) as Raw[];
   // One pack, or a list of packs.
   if (items.every((p) => Array.isArray(p?.questions))) {
@@ -232,7 +232,7 @@ export async function parsePackFile(fileName: string, bytes: Uint8Array): Promis
 
 function csvCell(value: string): string {
   // Stop spreadsheet apps from running a cell as a formula.
-  const safe = /^([=@]|[+\-](?!\d))/.test(value) ? `'${value}` : value;
+  const safe = /^([=@]|[+-](?!\d))/.test(value) ? `'${value}` : value;
   return /[",;\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 

@@ -39,7 +39,6 @@ import {
   toXlsx,
   xlsxTemplate,
 } from '../services/packFiles';
-import type { CustomPack } from '../types/quiz';
 import './Packs.css';
 
 /** Save text as a file in the user's downloads. */

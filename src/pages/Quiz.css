@@ -89,3 +89,8 @@
   font-size: 1.4rem;
   font-weight: 700;
 }
+
+/* With no pause button after it, keep the score off the screen edge. */
+.qr-score:last-child {
+  margin-inline-end: 12px;
+}
