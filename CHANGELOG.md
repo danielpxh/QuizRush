@@ -5,36 +5,40 @@ Written from a developer perspective — what changed, why, and what was fixed.
 
 ---
 
-## [Unreleased] — frontend CI, Quiz pause tests, cleanup fixes
+## [1.2.0] - Version 1 final (2026-12-16)
 
-### Added
+All milestone groups below ship together in the v1.2.0 release.
+
+### frontend CI, Quiz pause tests, cleanup fixes
+
+#### Added
 - **Frontend CI workflow** (`.github/workflows/ci.yml`) — runs on every push and pull request: Node 20 checkout, `npm install` (plain install, since `package-lock.json` is currently out of step with `package.json`), `tsc --noEmit`, `eslint src`, `vitest` run, and the production build. Cypress/Playwright browser downloads are disabled via env vars to keep runners fast; the existing `android-build.yml` workflow is unchanged.
 - **Quiz pause-mode page tests** (`tests/pages/Quiz.test.tsx`) — renders the Quiz page against a mocked QuizContext and asserts the pause button is absent for standard, daily, and custom games and present only in practice mode, locking in the practice-only pause behaviour introduced with Practice Mode.
 
-### Fixed
+#### Fixed
 - **Result saving after an account switch** (`src/context/QuizContext.tsx`) — `finishQuiz` now lists `userId` in its `useCallback` dependencies, so finishing a quiz saves the result under the currently signed-in account instead of a stale `userId` captured when the callback was created.
 - **BOM stripping and formula escaping in pack import/export** (`src/services/packFiles.ts`) — CSV/JSON BOM removal now matches the explicit `\uFEFF` character (an earlier edit had emptied the pattern), and the CSV formula-prefix guard's character class was corrected (`[+-]` was mis-escaped to `[+\-]`), restoring the apostrophe guard for `+`/`-`-prefixed cells.
 
-### Changed
+#### Changed
 - **Quiz toolbar spacing** (`src/pages/Quiz.css`) — the score badge gets trailing margin when it is the last toolbar element, since scored games no longer render a pause button beside it.
 - **Repo hygiene** — removed unused imports (`informationCircleOutline` in `src/App.tsx`, the `CustomPack` type in `src/pages/Packs.tsx`), and `.gitignore` now keeps local Claude Code setup (`.claude/`, `CLAUDE.md`) out of the repository.
 
 ---
 
-## [Unreleased] — Practice Mode from Home
+### Practice Mode from Home
 
-### Added
+#### Added
 - **Practice Mode launch from Home** (`src/pages/Home.tsx`, `Home.css`) — a second outline button ("Practice Mode", pause icon) sits below Start Quiz behind an "or" divider, with an explainer note that practice can be paused and doesn't count toward scores or the leaderboard. It starts a normal quiz with the user's chosen category/difficulty/type/amount/timer but `mode: 'practice'`, so the same guardrails apply as missed-question practice: no history/stats save (`QuizContext.finishQuiz` skips practice), no leaderboard sync (`AuthContext.syncResult` returns early for practice), and the server leaderboard already excludes `mode = practice` rows.
 
-### Changed
+#### Changed
 - **Pause is practice-only** (`src/pages/Quiz.tsx`, `Quiz.css`) — the pause button, clock-stop, and pause overlay now render only when `config.mode === 'practice'`; scored games (standard/daily) have no pause at all, closing the loophole where the button existed in games intended to be uninterrupted (tab/app switching already doesn't stop the wall-clock timer). The quiz title prefixes "Practice" for practice sessions, and the pause-overlay icon selector was narrowed to its direct child icon.
 - **Results page behaviour for practice** (`src/pages/Results.tsx`) — practice sessions started from Home (which carry a real category config) show a "Play again" button that refetches the same practice config; missed-question practice and custom-pack sessions keep the previous Done-only flow. The "Share score & link" button is hidden for practice sessions since there is nothing competitive to share.
 
 ---
 
-## [Unreleased] — multi-format pack import/export + My Packs tab
+### multi-format pack import/export + My Packs tab
 
-### Added
+#### Added
 - **Pack file import** (`src/services/packFiles.ts`) — the Import button on the packs page now accepts JSON (QuizRush export, plain pack list, or an Open Trivia DB response), CSV, TSV, Excel `.xlsx`, OpenDocument `.ods`, and Aiken plain-text (Moodle format). The parser maps QuizRush and OpenTDB field names, decodes HTML entities, recognises true/false questions, auto-detects CSV separators (`;` from regional Excel exports), tolerates title rows above the header, understands both QuizRush columns (`question`, `correct`, `wrong1-3`, `difficulty`, optional `pack`) and Kahoot-style `Answer 1-4` option columns with text/number/letter correct-answer marks, groups rows into named packs, skips duplicate and incomplete questions with counts, and rejects files over 5 MB. Import results now report imported question counts plus skipped duplicate/incomplete rows in the toast.
 - **Dependency-free spreadsheet reader/writer** (`src/services/spreadsheet.ts`) — `.xlsx`/`.ods` files are parsed (and written) directly: both formats are zip archives of XML, so the module reads the zip central directory, inflates entries with `DecompressionStream('deflate-raw')`, and walks the sheet XML with `DOMParser`. No third-party library was added to the bundle; a 20 MB per-entry cap guards against zip bombs.
 - **Pack export in three formats** (`src/pages/Packs.tsx`) — the Export header action opens an action sheet offering JSON (device backup/migration), Excel `.xlsx`, and CSV; exports contain only complete questions. Downloadable Excel and CSV templates seed the expected columns, and CSV cells are escaped/prefixed so spreadsheet apps cannot execute exported content as formulas.
@@ -42,24 +46,24 @@ Written from a developer perspective — what changed, why, and what was fixed.
 - **Sample import fixtures** (`samples/import/`) — the same three questions in every supported format (including a Kahoot-style workbook), used as vitest fixtures and documented in `samples/import/README.md`.
 - **PackFiles tests** (`tests/services/packFiles.test.ts`) — 18 cases: every sample format imports to identical questions, export→import round-trips preserve tricky content (quotes, non-ASCII, embedded delimiters, `=`-prefixed cells) across JSON/CSV/XLSX, templates import as-is, duplicate/incomplete questions are counted and skipped, and malformed inputs in every extension are rejected.
 
-### Fixed
+#### Fixed
 - **Daily difficulty seed** (`src/services/daily.ts`) — `seed >> 8` replaced with `seed >>> 8` so the high bit of the seed can't propagate a negative shift result into the difficulty index.
 
-### Changed
+#### Changed
 - **Home page structure** (`src/pages/Home.tsx`, `Home.css`, `src/theme/variables.css`) — content is grouped under section headings (Daily Challenge, Free Play, Create Your Packs) with divider styling; the Daily Challenge button now states "Done for today" or "Start Daily Challenge" instead of repeating the heading, and the My Packs list entry was replaced by a "Make or import a pack" item pointing at the new tab. Segment buttons got narrower padding so "Medium" and "True / False" fit on narrow phones.
 - **Community pack save copy** (`src/pages/CommunityPacks.tsx`) — save-toasts and aria labels renamed from "My Packs" to "your packs", matching the new tab wording.
 
 ---
 
-## [Unreleased] — offline question bank, home splash screen, quiz timer fairness
+### offline question bank, home splash screen, quiz timer fairness
 
-### Added
+#### Added
 - **Offline question bank** (`src/data/offlineQuestions.json`) — a bundled JSON bank of OpenTDB questions (~330 KB) produced by the new server-side importer `server/import-questions/import-questions.mjs` (run via `npm run import:questions` in `server/`; the generated `question-bank.json` and `import-log.txt` are gitignored). `src/services/triviaApi.ts` merges it into the local fallback pool behind the built-in `LOCAL_QUESTIONS`, deduped by question text.
 - **Home splash screen** (`index.html`, `src/pages/Home.tsx`, `src/theme/variables.css`) — a self-contained branded loading screen (SVG mark, animated tiles, dark-mode and `prefers-reduced-motion` support) renders before the app bundle downloads. An inline script only keeps it on the Home path (`/`, `/tabs/home`, `/index.html`) and force-removes it after 8s; Home dismisses it via `window.qrHideSplash()` (typed in `src/vite-env.d.ts`) once mounted, with a 1.2s minimum display so it never flashes. It is skipped entirely when the `qr-e2e` Cypress flag is set.
 - **Offline category fallback test** (`tests/services/triviaApi.test.ts`) — asserts that with fetch failing, the offline pool serves only questions matching the requested category (e.g. Science: Computers, Mythology), for two different categories.
 - **Home failure toast** (`src/pages/Home.tsx`) — starting a quiz (daily or configured) that can't assemble any questions now shows a "Couldn't load … questions" toast instead of failing silently.
 
-### Fixed
+#### Fixed
 - **Offline fallback ignored the chosen category** — `localFallback()` in `src/services/triviaApi.ts` no longer relaxes the category when falling back to the local pool; it filters the merged built-in + offline bank by the requested category and returns nothing rather than serving a different subject.
 - **Duplicate questions in prefetch pool** — background prefetch batches could append questions already cached under the same key; merges are now deduped by question text (`triviaApi.ts`).
 - **Duplicate questions in server pool** — refills and banked remainders could double-store a question; `server/src/questions/question-pool.service.ts` now stores pools via `uniqueById()` on every write.
@@ -67,15 +71,15 @@ Written from a developer perspective — what changed, why, and what was fixed.
 - **Quiz timer paused on app background** — `src/pages/Quiz.tsx` no longer pauses the clock when the app loses visibility (the `useAppActive` hook was removed); only the manual pause button stops the timer, and an answer submitted after the per-question deadline is recorded as a timeout instead of a scored answer.
 - **Header brand layout on Terms/Privacy** — wrapping the `IonBackButton` in `IonButtons` (`src/pages/Privacy.tsx`, `src/pages/Terms.tsx`) keeps the back button and the `BrandLink` title on the same toolbar row.
 
-### Changed
+#### Changed
 - **Community pack list actions** (`src/pages/CommunityPacks.tsx`, `.css`) — replaced the icon-only clear buttons with labelled **Play** and outline **Save** buttons, and the download-count `IonBadge` with a styled text span showing "1 download / N downloads".
 - **Brand link markup** (`src/components/BrandLink.tsx`) — logo + page label now sit inside a `qr-tab-brand-row` flex span so the label stays beside the wordmark inside the router link's `<a>`.
 
 ---
 
-## [Unreleased] — Community packs, Achievements/About tabs, avatars, sound fix
+### Community packs, Achievements/About tabs, avatars, sound fix
 
-### Added
+#### Added
 - **Clickable header brand** (`src/components/BrandLink.tsx`, plus `src/theme/variables.css`) — the QuizRush logo + page-title header brand is now a single shared component rendered as an `IonRouterLink` to `/`, so tapping the logo anywhere in the app chrome navigates to the bare app URL (which renders Home directly, no redirect hop). Replaced the duplicated `qr-tab-brand` markup across all page headers (Settings, About, Account, Achievements, Leaderboard, Community incl. its offline branch, My Packs, Pack Editor, Results, Shared Result, Forgot/Reset password, Terms, Privacy); pages that still use `Logo` elsewhere (auth heads, About hero, Settings footer) keep that import. New `.qr-tab-brand--link` styles reset anchor chrome and add tap feedback.
 - **Bare-URL Home + canonical URL handling** — the root route in `src/App.tsx` now renders the tab shell directly (`<Route exact path="/"><Tabs /></Route>`) instead of redirecting to `/tabs/home`, and the tab shell's inner `IonRouterOutlet` gained an exact `/` route rendering `Home`, so `https://quizrushfast.vercel.app/` shows the Home tab with no redirect hop and keeps `/` in the address bar until a tab is tapped. `/tabs/home` still works unchanged. `vercel.json` now sets `"trailingSlash": false` so any trailing-slash request (e.g. `/tabs/home/`) 308-redirects to the clean form, and adds a permanent vanity redirect `/play` → `/tabs/home` as a short shareable entry link; existing share/SPA rewrites untouched.
 - **Community Packs tab** (`src/pages/CommunityPacks.tsx` + `.css`) — new `/tabs/community` tab listing packs published to the server. Search bar (debounced), Newest/Popular segment sort, tag chips, download counts, pull-to-refresh, infinite scroll pagination (20 per page), and per-pack actions: Save-to-My-Packs (persists a local `CustomPack` via `QuizContext.savePack`) and Play (starts a custom quiz immediately). A Publish modal lets signed-in users publish one of their local packs with an optional description and tags. Shows an offline explainer when `VITE_API_BASE_URL` is unset.
@@ -90,37 +94,37 @@ Written from a developer perspective — what changed, why, and what was fixed.
 - **Achievements tab** — the History tab (`/tabs/history` → `/tabs/achievements`, trophy icon) now leads with the achievements grid, followed by stats tiles, practice-missed CTA, category breakdown, and the games list.
 - **History filtering** — new collapsible filter toolbar on the Achievements tab games list: category text search (debounced), difficulty filter (any/easy/medium/hard), and sort (newest, oldest, best score, best accuracy), with a match-count indicator and a clear-filters empty state. All client-side over the ≤50-entry local history, so no pagination was needed.
 
-### Fixed
+#### Fixed
 - **Finish-sound spam at quiz end** — the `finished` effect in `Quiz.tsx` could re-fire because `finishQuiz`'s `useCallback` identity changed mid-async (deps include state mutated during save/sync), replaying the `finish` arpeggio non-stop. Added a `finishCalledRef` guard (reset on new quiz start), moved `playSound('finish')` to the guarded call site in `Quiz.tsx`, and dropped the now-unused `settings.sound` dependency from `finishQuiz` in `QuizContext.tsx`.
 - **Stale prefetch polluting the question pool** — background prefetch jobs could write into `questionPool` after `clearQuestionCache()` ran, so a later fetch served a stale batch. Added a `poolEpoch` counter bumped on clear; in-flight jobs discard their write when the epoch moved (`src/services/triviaApi.ts`).
 - **Flaky triviaApi tests** — `tests/services/triviaApi.test.ts` now mocks `../../src/services/backend` (forcing the no-backend path) so stubbed fetches map 1:1 onto OpenTDB calls regardless of a developer's local `.env` (`VITE_API_BASE_URL` was consuming the first mock response), and un-stubs globals/settles microtasks between cases. Two previously failing tests (HTML-entity decoding, 429 retry) plus one unhandled error now pass.
 - **Backend specs out of date with DI** — `server/test/auth.service.spec.ts` now provides a mocked `MailService` and posts `identifier` (not the removed `email` field) per `LoginDto`; `server/test/scores.service.spec.ts` provides the `SharedResult` repository token. Backend suite: 12/12 passing; frontend suite: 69/69 passing; both `tsc --noEmit` clean.
 
-### Changed
+#### Changed
 - **Tab bar** — five tabs: Home, Ranks, Achievements (replaces History), Community, Settings; About is reachable from Settings and `/tabs/about`. `src/App.tsx` routes updated (`/tabs/achievements`, `/tabs/community`, `/tabs/about`).
 - `src/services/backend.ts` — added typed client functions/types for community packs (`fetchCommunityPacks`, `fetchCommunityPack`, `downloadCommunityPack`, `publishCommunityPack`, `deleteCommunityPack`) and `avatarUrl` in `UpdateProfilePayload`/`AuthUser`; removed a duplicated Google OAuth block introduced during editing.
 - Community-pack downloads increment the server counter and persist locally under id `cp_<uuid>` so re-downloads overwrite rather than duplicate.
 
 ---
 
-## [Unreleased] — Android platform + Capacitor upgrade
+### Android platform + Capacitor upgrade
 
-### Added
+#### Added
 - **Android platform** — ran `npx cap add android` to generate the native Android project under `android/`. App ID `io.quizrush.app`, targets all 6 Capacitor plugins (app, haptics, keyboard, preferences, share, status-bar).
 - **GitHub Actions CI** — `.github/workflows/android-build.yml` builds a debug APK on every push to `main` and on manual trigger. Steps: Node 22 + Java 21 setup → `npm ci` → `npm run build` → `npx cap sync android` → `./gradlew assembleDebug`. APK uploaded as a downloadable artifact (`quizrush-debug-{run_number}`) retained for 30 days. `VITE_API_BASE_URL` falls back to the production Railway URL if the GitHub secret is not set.
 
-### Changed
+#### Changed
 - **Capacitor upgraded to `^7.6.11`** — `@capacitor/core`, `@capacitor/ios`, `@capacitor/android`, and `@capacitor/cli` all pinned to `^7.6.11` to satisfy peer dependency requirements for the Android package.
 
 ---
 
-## [Unreleased] — auth extensions + data isolation
+### auth extensions + data isolation
 
-### Added
+#### Added
 - **JWT token revocation** — added `token_issued_after` column (integer, Unix seconds, default 0) to `users`. `JwtStrategy.validate()` now rejects any token where `iat < user.tokenIssuedAfter`. `AuthService` bumps this timestamp whenever a password changes (via profile update or password reset), immediately invalidating all existing sessions on all devices. `POST /api/auth/revoke-sessions` (JWT-guarded) lets a user manually bump the timestamp — "log out all devices". `AuthContext.logoutAllDevices()` calls the endpoint then clears the local session. Account sign-out alert has a new "Log out all devices" option.
 - **DB migration** `1733900000004-TokenRevocation` — adds `token_issued_after` column.
 
-### Added
+#### Added
 - **Forgot / reset password** — `POST /api/auth/forgot-password` accepts an email, generates a 32-byte random token, stores its SHA-256 hash + 1-hour expiry on the user row, and sends a reset link via Resend. `POST /api/auth/reset-password` validates the token hash, sets the new password, and clears the token. The endpoint always returns the same response regardless of whether the email exists (no user enumeration).
 - **Resend email integration** — `MailService` wraps the Resend SDK. Configured via `RESEND_API_KEY` and `RESEND_FROM`. Email errors are caught and logged without rethrowing.
 - **Username or email login** — `LoginDto.identifier` replaces `LoginDto.email`. The service detects email vs display name by the presence of `@`. Frontend label changes to "Email or username" on the sign-in form.
@@ -132,11 +136,11 @@ Written from a developer perspective — what changed, why, and what was fixed.
 - **DB migration** `1733900000003-AuthExtensions` — adds `reset_password_token`, `reset_password_expires`, `google_id` columns; makes `password_hash` nullable.
 - **`AppConfig`** extended with `resend`, `google`, and `appUrl` config keys.
 
-### Fixed
+#### Fixed
 - **`GoogleStrategy` crash on missing credentials** — the strategy previously threw `OAuth2Strategy requires a clientID option` on startup when `GOOGLE_CLIENT_ID` was not set in the environment (e.g. Railway before vars were configured). Now detects missing credentials, logs a warning, and uses placeholder values so the server boots normally. Google endpoints remain non-functional until real creds are set.
 - **Per-user local data isolation** — all Capacitor Preferences keys are now namespaced by `userId` (e.g. `quizrush.history.<userId>`). Previously all users on the same device shared a single flat keyspace, so logging out Account A and into Account B would show Account A's history. Guest sessions (not signed in) continue to use the legacy flat keys so existing data is preserved. `QuizContext` reloads all persisted data automatically whenever `user.id` changes.
 
-### Changed
+#### Changed
 - `User` entity — `passwordHash` is now `nullable: true`. New fields: `resetPasswordToken`, `resetPasswordExpires`, `googleId`.
 - `UsersService` — added `findByGoogleId`, `findByResetToken`. `create()` accepts optional `passwordHash` and `googleId`.
 - `AuthModule` — registers `GoogleStrategy` and `MailService`.
@@ -149,13 +153,13 @@ Written from a developer perspective — what changed, why, and what was fixed.
 
 ---
 
-## [Unreleased] — routing + infrastructure polish
+### routing + infrastructure polish
 
-### Fixed
+#### Fixed
 - **Quiz quit blank screen** — navigating from full-screen pages (`/quiz`, `/results`, `/shared-result`, `/history`) to `/tabs/home` used `'back'` as the Ionic router direction. Because `/quiz` lives in the outer `IonRouterOutlet` and `/tabs/home` lives in the inner tab outlet, Ionic could not resolve a backward animation across outlet boundaries and left the content area blank. Changed all such navigations to `'root'` direction, which resets the navigation stack cleanly regardless of outlet nesting.
 - **Vercel cron removed** — Vercel hobby plan limits crons to once per day. The 5-minute keep-alive cron was blocking deployment. Removed the `crons` block from `vercel.json`; the ping cron is now handled externally via [cron-job.org](https://cron-job.org).
 
-### Added
+#### Added
 - **Railway keep-alive** (`api/ping.ts`) — a Vercel serverless function at `/api/ping` that hits the Railway backend health endpoint. Used by external cron services (cron-job.org) to prevent Railway free-tier sleep, which also keeps the NestJS background cron (question pool refill) firing on schedule.
 - **Railway config** (`server/railway.json`) — Nixpacks build, start command, and health check path so Railway auto-detects the deployment without manual configuration.
 
