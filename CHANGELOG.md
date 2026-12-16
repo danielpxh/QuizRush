@@ -5,6 +5,17 @@ Written from a developer perspective — what changed, why, and what was fixed.
 
 ---
 
+## [Unreleased] — Practice Mode from Home
+
+### Added
+- **Practice Mode launch from Home** (`src/pages/Home.tsx`, `Home.css`) — a second outline button ("Practice Mode", pause icon) sits below Start Quiz behind an "or" divider, with an explainer note that practice can be paused and doesn't count toward scores or the leaderboard. It starts a normal quiz with the user's chosen category/difficulty/type/amount/timer but `mode: 'practice'`, so the same guardrails apply as missed-question practice: no history/stats save (`QuizContext.finishQuiz` skips practice), no leaderboard sync (`AuthContext.syncResult` returns early for practice), and the server leaderboard already excludes `mode = practice` rows.
+
+### Changed
+- **Pause is practice-only** (`src/pages/Quiz.tsx`, `Quiz.css`) — the pause button, clock-stop, and pause overlay now render only when `config.mode === 'practice'`; scored games (standard/daily) have no pause at all, closing the loophole where the button existed in games intended to be uninterrupted (tab/app switching already doesn't stop the wall-clock timer). The quiz title prefixes "Practice" for practice sessions, and the pause-overlay icon selector was narrowed to its direct child icon.
+- **Results page behaviour for practice** (`src/pages/Results.tsx`) — practice sessions started from Home (which carry a real category config) show a "Play again" button that refetches the same practice config; missed-question practice and custom-pack sessions keep the previous Done-only flow. The "Share score & link" button is hidden for practice sessions since there is nothing competitive to share.
+
+---
+
 ## [Unreleased] — multi-format pack import/export + My Packs tab
 
 ### Added
