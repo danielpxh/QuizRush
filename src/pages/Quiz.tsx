@@ -52,9 +52,10 @@ const Quiz: React.FC = () => {
   const pauseStart = useRef<number | null>(null);
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  // Only the pause button stops the clock. Switching tabs or apps does not, so
-  // a player can't leave to look up an answer for free.
-  const paused = manualPaused && !locked;
+  // Pausing is for Practice only. In a scored game nothing stops the clock, not
+  // even switching tabs or apps, so a player can't pause to look up an answer.
+  const canPause = config?.mode === 'practice';
+  const paused = canPause && manualPaused && !locked;
 
   const total = questions.length;
   const question = questions[currentIndex];
@@ -181,6 +182,7 @@ const Quiz: React.FC = () => {
             </IonButton>
           </IonButtons>
           <IonTitle>
+            {canPause ? 'Practice ' : ''}
             {currentIndex + 1} / {total}
           </IonTitle>
           <IonButtons slot="end">
@@ -192,7 +194,7 @@ const Quiz: React.FC = () => {
             <IonBadge color="primary" className="qr-score">
               {score.toLocaleString()}
             </IonBadge>
-            {!locked && (
+            {canPause && !locked && (
               <IonButton
                 onClick={() => setManualPaused((p) => !p)}
                 aria-label={manualPaused ? 'Resume quiz' : 'Pause quiz'}

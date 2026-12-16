@@ -188,3 +188,27 @@
   font-size: 0.78rem;
   letter-spacing: 0;
 }
+
+.qr-practice-note {
+  display: block;
+  margin: 4px 0 10px;
+  text-align: center;
+  font-size: 0.8rem;
+}
+
+/* "or" divider between Start Quiz and Practice Mode */
+.qr-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 4px;
+  font-size: 0.8rem;
+  color: var(--ion-color-medium);
+}
+
+.qr-or::before,
+.qr-or::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--qr-border);
+}

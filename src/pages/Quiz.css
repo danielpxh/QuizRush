@@ -79,7 +79,7 @@
   text-align: center;
 }
 
-.qr-pause-overlay ion-icon {
+.qr-pause-overlay > ion-icon {
   font-size: 3rem;
   color: var(--ion-color-primary);
 }

@@ -26,7 +26,8 @@ import {
   flameOutline,
   libraryOutline,
   playCircle,
-  trophyOutline
+  trophyOutline,
+  pauseCircleOutline
 } from 'ionicons/icons';
 import { useEffect, useState } from 'react';
 import Logo from '../components/Logo';
@@ -87,7 +88,7 @@ const Home: React.FC = () => {
     else setNotice(unavailable(todaysDaily.categoryName));
   };
 
-  const onStart = async () => {
+  const onStart = async (mode: 'standard' | 'practice' = 'standard') => {
     unlockAudio(); // must run from a user gesture to enable audio on mobile
     const ok = await startQuiz({
       amount,
@@ -95,7 +96,8 @@ const Home: React.FC = () => {
       categoryName: categoryName(categoryId),
       difficulty,
       type,
-      timePerQuestion
+      timePerQuestion,
+      mode
     });
     if (ok) router.push('/quiz', 'forward', 'push');
     else setNotice(unavailable(categoryName(categoryId)));
@@ -263,10 +265,20 @@ const Home: React.FC = () => {
         </IonList>
 
         <div className="qr-start-wrap">
-          <IonButton expand="block" size="large" onClick={onStart}>
+          <IonButton expand="block" size="large" onClick={() => onStart()}>
             <IonIcon slot="start" icon={playCircle} />
             Start Quiz
           </IonButton>
+          <div className="qr-or">or</div>
+          <IonButton expand="block" size="large" fill="outline" onClick={() => onStart('practice')}>
+            <IonIcon slot="start" icon={pauseCircleOutline} />
+            Practice Mode
+          </IonButton>
+          <IonNote className="qr-practice-note">
+            <IonText color="medium">
+              Practice lets you pause. It doesn't count toward your scores or the leaderboard.
+            </IonText>
+          </IonNote>
           <IonNote className="qr-start-note">
             <IonText color="medium">
               Questions come from the Open Trivia DB. No signal? You'll still get

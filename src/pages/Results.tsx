@@ -59,8 +59,11 @@ const Results: React.FC = () => {
   const { emoji, title } = medal(pct);
   const isPractice = config.mode === 'practice' || config.mode === 'custom';
 
+  // A practice game from Home can be replayed; "missed questions" and packs can't.
+  const canReplay = !isPractice || (config.mode === 'practice' && config.categoryId >= 0);
+
   const playAgain = async () => {
-    if (isPractice) {
+    if (!canReplay) {
       resetGame();
       router.push('/tabs/home', 'root', 'replace');
       return;
@@ -127,16 +130,18 @@ const Results: React.FC = () => {
         {isPractice && <IonNote className="qr-practice-tag">Practice session</IonNote>}
 
         <div className="qr-result-actions">
-          {!isPractice && (
+          {canReplay && (
             <IonButton expand="block" size="large" onClick={playAgain}>
               <IonIcon slot="start" icon={refreshOutline} />
               Play again
             </IonButton>
           )}
-          <IonButton expand="block" fill="outline" onClick={onShare}>
-            <IonIcon slot="start" icon={shareSocialOutline} />
-            Share score &amp; link
-          </IonButton>
+          {config.mode !== 'practice' && (
+            <IonButton expand="block" fill="outline" onClick={onShare}>
+              <IonIcon slot="start" icon={shareSocialOutline} />
+              Share score &amp; link
+            </IonButton>
+          )}
           <IonButton expand="block" fill="clear" onClick={goHome}>
             <IonIcon slot="start" icon={homeOutline} />
             {isPractice ? 'Done' : 'Home'}
