@@ -128,6 +128,19 @@ describe('triviaApi.fetchQuestions', () => {
     expect(res.questions.length).toBeLessThanOrEqual(CONFIG.amount);
   });
 
+  it('keeps the chosen category when offline', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')));
+
+    const computers = await fetchQuestions({ ...CONFIG, categoryId: 18, difficulty: 'any', type: 'any', amount: 10 });
+    expect(computers.questions.length).toBeGreaterThan(0);
+    expect(computers.questions.every((q) => q.category === 'Science: Computers')).toBe(true);
+
+    // A second category: only that subject, however many are bundled.
+    clearQuestionCache();
+    const mythology = await fetchQuestions({ ...CONFIG, categoryId: 20, difficulty: 'any', type: 'any' });
+    expect(mythology.questions.every((q) => q.category === 'Mythology')).toBe(true);
+  });
+
   it('retries after a rate limit (HTTP 429) then succeeds', async () => {
     vi.useFakeTimers();
     const fetchMock = vi

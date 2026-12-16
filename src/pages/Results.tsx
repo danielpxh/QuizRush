@@ -67,6 +67,7 @@ const Results: React.FC = () => {
     }
     const ok = await startQuiz(config);
     if (ok) router.push('/quiz', 'forward', 'replace');
+    else setToast(`Couldn't load ${config.categoryName} questions. Check your connection.`);
   };
 
   const goHome = () => {

@@ -1,5 +1,6 @@
 import type { Category, Difficulty, Question, QuizConfig } from '../types/quiz';
 import { LOCAL_QUESTIONS, type RawQuestion } from '../data/localQuestions';
+import downloadedQuestions from '../data/offlineQuestions.json';
 import {
   clearSessionToken,
   loadSessionToken,
@@ -118,7 +119,18 @@ function normalizeBackend(raw: {
 
 /** Build a local fallback set matching the requested config as closely as possible. */
 function localFallback(config: QuizConfig): Question[] {
-  let pool = [...LOCAL_QUESTIONS];
+  // The chosen category is never relaxed: with no offline questions for it we
+  // return nothing rather than serve another subject.
+  // Built-in questions plus those saved by server/import-questions/import-questions.mjs.
+  const known = new Set(LOCAL_QUESTIONS.map((q) => q.question));
+  let pool = [
+    ...LOCAL_QUESTIONS,
+    ...(downloadedQuestions as RawQuestion[]).filter((q) => !known.has(q.question)),
+  ];
+  if (config.categoryId > 0) {
+    const category = categoryName(config.categoryId);
+    pool = pool.filter((q) => q.category === category);
+  }
   if (config.difficulty !== 'any') {
     const filtered = pool.filter((q) => q.difficulty === config.difficulty);
     if (filtered.length) pool = filtered;
@@ -317,7 +329,8 @@ function prefetch(config: QuizConfig): void {
     // Cache was cleared while this batch was in flight — drop the stale write.
     if (epoch !== poolEpoch || !qs.length) return;
     const existing = questionPool.get(key) ?? [];
-    questionPool.set(key, [...existing, ...qs]);
+    const queued = new Set(existing.map((q) => q.question));
+    questionPool.set(key, [...existing, ...qs.filter((q) => !queued.has(q.question))]);
   })()
     .catch(() => undefined)
     .finally(() => prefetchInFlight.delete(key));

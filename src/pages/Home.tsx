@@ -13,6 +13,7 @@ import {
   IonSegment,
   IonSegmentButton,
   IonSelect,
+  IonToast,
   IonSelectOption,
   IonText,
   IonToolbar,
@@ -45,11 +46,20 @@ const Home: React.FC = () => {
     useQuiz();
   const todaysDaily = dailyConfig();
 
+  // Home is on screen: dismiss the loading screen defined in index.html.
+  useEffect(() => {
+    window.qrHideSplash?.();
+  }, []);
+
   const [categoryId, setCategoryId] = useState(DEFAULT_CONFIG.categoryId);
   const [difficulty, setDifficulty] = useState<Difficulty | 'any'>(DEFAULT_CONFIG.difficulty);
   const [type, setType] = useState<QuestionType>(DEFAULT_CONFIG.type);
   const [amount, setAmount] = useState(DEFAULT_CONFIG.amount);
   const [timePerQuestion, setTimePerQuestion] = useState(DEFAULT_CONFIG.timePerQuestion);
+
+  const [notice, setNotice] = useState<string | null>(null);
+  const unavailable = (name: string) =>
+    `Couldn't load ${name} questions. Check your connection and try again.`;
 
   const bestScore = history.reduce((max, r) => Math.max(max, r.score), 0);
   const gamesPlayed = history.length;
@@ -74,6 +84,7 @@ const Home: React.FC = () => {
     unlockAudio();
     const ok = await startDaily();
     if (ok) router.push('/quiz', 'forward', 'push');
+    else setNotice(unavailable(todaysDaily.categoryName));
   };
 
   const onStart = async () => {
@@ -87,6 +98,7 @@ const Home: React.FC = () => {
       timePerQuestion
     });
     if (ok) router.push('/quiz', 'forward', 'push');
+    else setNotice(unavailable(categoryName(categoryId)));
   };
 
   return (
@@ -263,6 +275,12 @@ const Home: React.FC = () => {
         </div>
 
         <IonLoading isOpen={loading} message="Loading questions…" />
+        <IonToast
+          isOpen={notice !== null}
+          message={notice ?? ''}
+          duration={3000}
+          onDidDismiss={() => setNotice(null)}
+        />
       </IonContent>
     </IonPage>
   );

@@ -35,7 +35,7 @@ import {
   cloudUploadOutline,
   filterOutline,
   globeOutline,
-  playOutline,
+  play,
 } from 'ionicons/icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import BrandLink from '../components/BrandLink';
@@ -458,24 +458,27 @@ const CommunityPacks: React.FC = () => {
                     </IonNote>
                   </IonLabel>
                   <div slot="end" className="qr-cpack-actions">
-                    <IonBadge color="medium" className="qr-cpack-dl">
+                    <span className="qr-cpack-dl">
                       <IonIcon icon={cloudDownloadOutline} />
-                      {item.downloadCount}
-                    </IonBadge>
+                      {item.downloadCount} {item.downloadCount === 1 ? 'download' : 'downloads'}
+                    </span>
                     <div className="qr-cpack-btns">
                       <IonButton
-                        fill="clear"
-                        onClick={() => void handleDownload(item)}
-                        aria-label={`Save ${item.name} to My Packs`}
-                      >
-                        <IonIcon slot="icon-only" icon={cloudDownloadOutline} />
-                      </IonButton>
-                      <IonButton
-                        fill="clear"
+                        className="qr-cpack-btn"
                         onClick={() => void handlePlay(item)}
                         aria-label={`Play ${item.name}`}
                       >
-                        <IonIcon slot="icon-only" icon={playOutline} />
+                        <IonIcon slot="start" icon={play} />
+                        Play
+                      </IonButton>
+                      <IonButton
+                        className="qr-cpack-btn"
+                        fill="outline"
+                        onClick={() => void handleDownload(item)}
+                        aria-label={`Save ${item.name} to My Packs`}
+                      >
+                        <IonIcon slot="start" icon={cloudDownloadOutline} />
+                        Save
                       </IonButton>
                     </div>
                   </div>

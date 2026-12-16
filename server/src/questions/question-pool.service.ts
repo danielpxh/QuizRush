@@ -81,7 +81,7 @@ export class QuestionPoolService implements OnModuleInit {
     const served = rows.slice(0, amount);
     // Bank the rest for subsequent requests.
     const existing = this.pools.get(key) ?? [];
-    this.pools.set(key, [...existing, ...rows.slice(amount)]);
+    this.pools.set(key, uniqueById([...existing, ...rows.slice(amount)]));
     return served;
   }
 
@@ -144,7 +144,8 @@ export class QuestionPoolService implements OnModuleInit {
       if (rows.length > 0) {
         // Merge with what's left in the pool so we don't discard unconsumed questions.
         const existing = this.pools.get(key) ?? [];
-        this.pools.set(key, shuffle([...existing, ...rows]));
+        // A refill can return rows the pool still holds: never store a question twice.
+        this.pools.set(key, shuffle(uniqueById([...existing, ...rows])));
         this.logger.debug(
           `Pool "${key}" refilled: ${this.pools.get(key)!.length} questions ready`,
         );
@@ -155,6 +156,10 @@ export class QuestionPoolService implements OnModuleInit {
       this.filling.delete(key);
     }
   }
+}
+
+function uniqueById(rows: QuestionRow[]): QuestionRow[] {
+  return [...new Map(rows.map((r) => [r.id, r])).values()];
 }
 
 function shuffle<T>(arr: T[]): T[] {

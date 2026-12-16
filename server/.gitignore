@@ -3,6 +3,8 @@
 
 # build output
 /dist
+/import-questions/question-bank.json
+/import-questions/import-log.txt
 *.tsbuildinfo
 
 # environment (never commit secrets)

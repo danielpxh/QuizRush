@@ -37,6 +37,66 @@
   </head>
   <body>
     <div id="root"></div>
+
+    <!-- QuizRush home loading screen. It lives here so it shows before the app's
+         JavaScript has downloaded. Home.tsx hides it once it is on screen. -->
+    <div id="qr-splash" role="status" aria-label="Loading QuizRush">
+      <svg class="qr-splash-mark" width="144" height="144" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="3" y="3" width="42" height="42" rx="12" fill="#4f46e5" />
+        <path class="qr-splash-bolt" d="M27 11 L16 27 h7 l-2 10 11-16 h-7 z" fill="#fff" />
+        <circle cx="34" cy="14" r="2.4" fill="#f05a3f" />
+      </svg>
+      <div class="qr-splash-word">Quiz<span>Rush</span></div>
+      <div class="qr-splash-tiles" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="qr-splash-text">Get ready…</div>
+    </div>
+    <style>
+      #qr-splash { position: fixed; inset: 0; z-index: 100000; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 18px; background: #fff; color: #16161d;
+        font-family: 'Space Grotesk', system-ui, sans-serif; transition: opacity .35s; }
+      #qr-splash.qr-splash-out { opacity: 0; pointer-events: none; }
+      .qr-splash-mark { animation: qr-pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+      .qr-splash-bolt { transform-origin: 24px 24px; animation: qr-zap 1.2s ease-in-out infinite; }
+      .qr-splash-word { font-size: 3.25rem; font-weight: 700; letter-spacing: -.02em; }
+      .qr-splash-word span { color: #f05a3f; }
+      .qr-splash-tiles { display: flex; gap: 10px; }
+      .qr-splash-tiles i { width: 22px; height: 22px; border-radius: 6px; background: #f05a3f;
+        animation: qr-bounce 1s ease-in-out infinite; }
+      .qr-splash-tiles i:nth-child(2) { background: #4f46e5; animation-delay: .12s; }
+      .qr-splash-tiles i:nth-child(3) { background: #f5a623; animation-delay: .24s; }
+      .qr-splash-tiles i:nth-child(4) { background: #0ea66b; animation-delay: .36s; }
+      .qr-splash-text { font-size: .9rem; opacity: .6; }
+      @keyframes qr-pop { from { transform: scale(.4) rotate(-12deg); opacity: 0; } }
+      @keyframes qr-zap { 50% { transform: scale(1.18); } }
+      @keyframes qr-bounce { 40% { transform: translateY(-14px) rotate(45deg); } }
+      @media (prefers-color-scheme: dark) { #qr-splash { background: #121212; color: #fff; } }
+      /* Device animations turned off: no movement, but the tiles still fade in turn
+         so the screen doesn't look frozen. */
+      @media (prefers-reduced-motion: reduce) {
+        .qr-splash-mark, .qr-splash-bolt { animation: none; }
+        .qr-splash-tiles i { animation-name: qr-fade; }
+      }
+      @keyframes qr-fade { 40% { opacity: .25; } }
+    </style>
+    <script>
+      (function () {
+        var splash = document.getElementById('qr-splash');
+        var path = location.pathname;
+        var isHome = path === '/' || path === '/tabs/home' || path === '/index.html';
+        var testing = false;
+        try { testing = localStorage.getItem('qr-e2e') === '1'; } catch (e) {}
+        if (!isHome || testing) { splash.remove(); return; }
+        var shownAt = Date.now();
+        window.qrHideSplash = function () {
+          // Keep it up for at least 1.2s so it doesn't just flash.
+          setTimeout(function () {
+            splash.classList.add('qr-splash-out');
+            setTimeout(function () { splash.remove(); }, 350);
+          }, Math.max(0, 1200 - (Date.now() - shownAt)));
+        };
+        setTimeout(window.qrHideSplash, 8000); // never leave the user stuck on it
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

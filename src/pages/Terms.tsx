@@ -1,5 +1,6 @@
 import {
   IonBackButton,
+  IonButtons,
   IonContent,
   IonHeader,
   IonNote,
@@ -15,7 +16,9 @@ const Terms: React.FC = () => (
   <IonPage>
     <IonHeader>
       <IonToolbar>
-        <IonBackButton defaultHref="/tabs/settings" />
+        <IonButtons slot="start">
+          <IonBackButton defaultHref="/tabs/settings" />
+        </IonButtons>
         <BrandLink page="Terms of Service" logoSize={28} />
       </IonToolbar>
     </IonHeader>

@@ -8,3 +8,8 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+interface Window {
+  /** Set by index.html while the home loading screen is showing. */
+  qrHideSplash?: () => void;
+}

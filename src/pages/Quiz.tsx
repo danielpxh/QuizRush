@@ -22,7 +22,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import AnswerButton from '../components/AnswerButton';
 import Timer from '../components/Timer';
 import { useQuiz } from '../context/QuizContext';
-import { useAppActive } from '../hooks/useAppActive';
 import { useAuth } from '../context/AuthContext';
 import { playSound } from '../services/sound';
 import './Quiz.css';
@@ -53,10 +52,9 @@ const Quiz: React.FC = () => {
   const pauseStart = useRef<number | null>(null);
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const appActive = useAppActive();
-  // Pause when manually paused or when the app is backgrounded (but not once
-  // an answer is locked in and revealing).
-  const paused = (manualPaused || !appActive) && !locked;
+  // Only the pause button stops the clock. Switching tabs or apps does not, so
+  // a player can't leave to look up an answer for free.
+  const paused = manualPaused && !locked;
 
   const total = questions.length;
   const question = questions[currentIndex];
@@ -135,7 +133,14 @@ const Quiz: React.FC = () => {
     if (locked) return;
     setLocked(true);
     setSelected(choice);
-    const timeMs = Date.now() - questionStart.current;
+    let timeMs = Date.now() - questionStart.current;
+    // An answer that arrives after the deadline (e.g. tapped just as the player
+    // returns to a suspended app) counts as a timeout.
+    const limitMs = (config?.timePerQuestion ?? 0) * 1000;
+    if (limitMs > 0 && timeMs >= limitMs) {
+      choice = null;
+      timeMs = limitMs;
+    }
     // Pause on the reveal, then advance.
     advanceTimer.current = setTimeout(() => {
       answer(choice, timeMs);

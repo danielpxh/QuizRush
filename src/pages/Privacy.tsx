@@ -1,5 +1,6 @@
 import {
   IonBackButton,
+  IonButtons,
   IonContent,
   IonHeader,
   IonNote,
@@ -15,7 +16,9 @@ const Privacy: React.FC = () => (
   <IonPage>
     <IonHeader>
       <IonToolbar>
-        <IonBackButton defaultHref="/tabs/settings" />
+        <IonButtons slot="start">
+          <IonBackButton defaultHref="/tabs/settings" />
+        </IonButtons>
         <BrandLink page="Privacy Policy" logoSize={28} />
       </IonToolbar>
     </IonHeader>

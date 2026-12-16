@@ -18,6 +18,7 @@
     "migration:revert": "typeorm-ts-node-esm migration:revert -d src/database/data-source.ts",
     "migration:generate": "typeorm-ts-node-esm migration:generate -d src/database/data-source.ts",
     "seed:questions": "node --loader ts-node/esm scripts/seed-questions.ts",
+    "import:questions": "node import-questions/import-questions.mjs",
     "lint": "oxlint --type-aware src/ test/",
     "test": "vitest run",
     "test:watch": "vitest",

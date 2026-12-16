@@ -64,7 +64,20 @@ ion-title[size='large'] {
   padding-left: 8px;
 }
 
+.qr-tab-brand-row {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.qr-tab-brand-row .qr-logo {
+  flex: 0 0 auto;
+}
+
 .qr-tab-page {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin-left: 10px;
   padding-left: 11px;
   border-left: 1.5px solid var(--qr-border);
@@ -81,6 +94,27 @@ ion-title[size='large'] {
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Narrow phones: a back button leaves less room, so tighten the brand. */
+@media (max-width: 420px) {
+  ion-buttons[slot='start'] ~ .qr-tab-brand {
+    padding-left: 0;
+  }
+
+  ion-buttons[slot='start'] ~ .qr-tab-brand .qr-logo {
+    gap: 7px;
+  }
+
+  ion-buttons[slot='start'] ~ .qr-tab-brand .qr-logo-word {
+    font-size: 1.2rem;
+  }
+
+  ion-buttons[slot='start'] ~ .qr-tab-brand .qr-tab-page {
+    margin-left: 8px;
+    padding-left: 8px;
+    font-size: 0.9rem;
+  }
 }
 
 .qr-tab-brand--link:active {

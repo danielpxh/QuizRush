@@ -19,8 +19,12 @@ const BrandLink: React.FC<BrandLinkProps> = ({ page, logoSize = 30 }) => (
     className="qr-tab-brand qr-tab-brand--link"
     aria-label="QuizRush — go to Home"
   >
-    <Logo size={logoSize} />
-    {page ? <span className="qr-tab-page">{page}</span> : null}
+    {/* IonRouterLink puts its children inside its own <a>, so the flex row
+        has to be an element of ours or the label drops below the wordmark. */}
+    <span className="qr-tab-brand-row">
+      <Logo size={logoSize} />
+      {page ? <span className="qr-tab-page">{page}</span> : null}
+    </span>
   </IonRouterLink>
 );
 

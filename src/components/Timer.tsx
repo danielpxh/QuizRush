@@ -15,21 +15,24 @@ interface TimerProps {
 const Timer: React.FC<TimerProps> = ({ seconds, resetKey, paused, onExpire }) => {
   const [remaining, setRemaining] = useState(seconds);
   const expiredRef = useRef(false);
+  const remainingRef = useRef(seconds);
   const onExpireRef = useRef(onExpire);
   onExpireRef.current = onExpire;
 
   useEffect(() => {
     setRemaining(seconds);
+    remainingRef.current = seconds;
     expiredRef.current = false;
   }, [resetKey, seconds]);
 
   useEffect(() => {
     if (seconds <= 0 || paused) return;
-    const started = Date.now();
-    const startRemaining = remaining;
+    // Count down to a wall-clock deadline, so time spent on another tab or app
+    // still counts even when the browser slows or suspends this interval.
+    const deadline = Date.now() + remainingRef.current * 1000;
+    const secondsLeft = () => Math.max(0, (deadline - Date.now()) / 1000);
     const interval = setInterval(() => {
-      const elapsed = (Date.now() - started) / 1000;
-      const next = Math.max(0, startRemaining - elapsed);
+      const next = secondsLeft();
       setRemaining(next);
       if (next <= 0 && !expiredRef.current) {
         expiredRef.current = true;
@@ -37,7 +40,10 @@ const Timer: React.FC<TimerProps> = ({ seconds, resetKey, paused, onExpire }) =>
         onExpireRef.current();
       }
     }, 100);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      remainingRef.current = secondsLeft();
+    };
     // Restart the ticking loop on reset or pause change only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey, paused, seconds]);
