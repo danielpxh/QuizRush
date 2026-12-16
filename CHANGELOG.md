@@ -5,6 +5,28 @@ Written from a developer perspective — what changed, why, and what was fixed.
 
 ---
 
+## [Unreleased] — offline question bank, home splash screen, quiz timer fairness
+
+### Added
+- **Offline question bank** (`src/data/offlineQuestions.json`) — a bundled JSON bank of OpenTDB questions (~330 KB) produced by the new server-side importer `server/import-questions/import-questions.mjs` (run via `npm run import:questions` in `server/`; the generated `question-bank.json` and `import-log.txt` are gitignored). `src/services/triviaApi.ts` merges it into the local fallback pool behind the built-in `LOCAL_QUESTIONS`, deduped by question text.
+- **Home splash screen** (`index.html`, `src/pages/Home.tsx`, `src/theme/variables.css`) — a self-contained branded loading screen (SVG mark, animated tiles, dark-mode and `prefers-reduced-motion` support) renders before the app bundle downloads. An inline script only keeps it on the Home path (`/`, `/tabs/home`, `/index.html`) and force-removes it after 8s; Home dismisses it via `window.qrHideSplash()` (typed in `src/vite-env.d.ts`) once mounted, with a 1.2s minimum display so it never flashes. It is skipped entirely when the `qr-e2e` Cypress flag is set.
+- **Offline category fallback test** (`tests/services/triviaApi.test.ts`) — asserts that with fetch failing, the offline pool serves only questions matching the requested category (e.g. Science: Computers, Mythology), for two different categories.
+- **Home failure toast** (`src/pages/Home.tsx`) — starting a quiz (daily or configured) that can't assemble any questions now shows a "Couldn't load … questions" toast instead of failing silently.
+
+### Fixed
+- **Offline fallback ignored the chosen category** — `localFallback()` in `src/services/triviaApi.ts` no longer relaxes the category when falling back to the local pool; it filters the merged built-in + offline bank by the requested category and returns nothing rather than serving a different subject.
+- **Duplicate questions in prefetch pool** — background prefetch batches could append questions already cached under the same key; merges are now deduped by question text (`triviaApi.ts`).
+- **Duplicate questions in server pool** — refills and banked remainders could double-store a question; `server/src/questions/question-pool.service.ts` now stores pools via `uniqueById()` on every write.
+- **Timer drift when tab/app is backgrounded** — `src/components/Timer.tsx` now ticks against a computed wall-clock deadline instead of accumulating interval callbacks, so throttled or suspended intervals no longer slow the countdown; the remaining time is snapshotted on teardown and restored on resume/pause.
+- **Quiz timer paused on app background** — `src/pages/Quiz.tsx` no longer pauses the clock when the app loses visibility (the `useAppActive` hook was removed); only the manual pause button stops the timer, and an answer submitted after the per-question deadline is recorded as a timeout instead of a scored answer.
+- **Header brand layout on Terms/Privacy** — wrapping the `IonBackButton` in `IonButtons` (`src/pages/Privacy.tsx`, `src/pages/Terms.tsx`) keeps the back button and the `BrandLink` title on the same toolbar row.
+
+### Changed
+- **Community pack list actions** (`src/pages/CommunityPacks.tsx`, `.css`) — replaced the icon-only clear buttons with labelled **Play** and outline **Save** buttons, and the download-count `IonBadge` with a styled text span showing "1 download / N downloads".
+- **Brand link markup** (`src/components/BrandLink.tsx`) — logo + page label now sit inside a `qr-tab-brand-row` flex span so the label stays beside the wordmark inside the router link's `<a>`.
+
+---
+
 ## [Unreleased] — Community packs, Achievements/About tabs, avatars, sound fix
 
 ### Added
