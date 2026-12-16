@@ -13,6 +13,10 @@
 
 # misc
 .DS_Store
+
+# AI-generated design mockups / scratch assets — kept locally, never committed
+/Claude outputs/
+
 .env*
 .env.local
 .env.development.local
