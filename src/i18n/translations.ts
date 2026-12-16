@@ -15,6 +15,7 @@ export const en = {
   'app.name': 'QuizRush',
 
   'tab.home': 'Home',
+  'tab.packs': 'My Packs',
   'tab.ranks': 'Ranks',
   'tab.history': 'History',
   'tab.achievements': 'Achievements',
@@ -26,7 +27,7 @@ export const en = {
   'home.hero.subtitle': 'Beat the clock, build a streak, climb your high score.',
   'home.bestScore': 'Best score',
   'home.gamesPlayed': 'Games played',
-  'home.myPacks': 'My Packs',
+  'home.myPacks': 'Create Your Packs',
   'home.category': 'Category',
   'home.questions': 'Questions',
   'home.timer': 'Timer',
@@ -74,6 +75,7 @@ export type TranslationKey = keyof typeof en;
 /** Spanish overrides. Missing keys fall back to English. */
 export const es: Partial<Record<TranslationKey, string>> = {
   'tab.home': 'Inicio',
+  'tab.packs': 'Paquetes',
   'tab.ranks': 'Ranking',
   'tab.history': 'Historial',
   'tab.achievements': 'Logros',

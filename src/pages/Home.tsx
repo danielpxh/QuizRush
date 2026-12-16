@@ -132,6 +132,11 @@ const Home: React.FC = () => {
           </div>
         </div>
 
+        <div className="qr-section">
+          <h2>Daily Challenge</h2>
+          <p>One ready-made round, new every day. Just press start.</p>
+        </div>
+
         <button
           type="button"
           className={`qr-daily ${dailyDoneToday ? 'qr-daily--done' : ''}`}
@@ -139,7 +144,9 @@ const Home: React.FC = () => {
         >
           <IonIcon icon={calendarOutline} className="qr-daily-icon" />
           <div className="qr-daily-body">
-            <span className="qr-daily-title">Daily Challenge</span>
+            <span className="qr-daily-title">
+              {dailyDoneToday ? 'Done for today' : 'Start Daily Challenge'}
+            </span>
             <span className="qr-daily-sub">
               {todaysDaily.categoryName} · {todaysDaily.difficulty}
             </span>
@@ -158,16 +165,10 @@ const Home: React.FC = () => {
           </div>
         </button>
 
-        <IonList inset>
-          <IonItem button detail={false} onClick={() => router.push('/packs')}>
-            <IonIcon slot="start" icon={libraryOutline} color="primary" />
-            <IonLabel>My Packs</IonLabel>
-            <IonNote slot="end">
-              {packs.length > 0 ? `${packs.length}` : 'Create'}
-            </IonNote>
-            <IonIcon slot="end" icon={chevronForwardOutline} color="medium" />
-          </IonItem>
-        </IonList>
+        <div className="qr-section">
+          <h2>Free Play</h2>
+          <p>Pick a topic and how hard you want it.</p>
+        </div>
 
         <IonList inset>
           <IonItem>
@@ -273,6 +274,22 @@ const Home: React.FC = () => {
             </IonText>
           </IonNote>
         </div>
+
+        <div className="qr-section">
+          <h2>Create Your Packs</h2>
+          <p>Write your own questions and answers, then publish your quiz for others to play.</p>
+        </div>
+
+        <IonList inset>
+          <IonItem button detail={false} onClick={() => router.push('/tabs/packs')}>
+            <IonIcon slot="start" icon={libraryOutline} color="primary" />
+            <IonLabel>Make or import a pack</IonLabel>
+            <IonNote slot="end">
+              {packs.length > 0 ? packs.length : ''}
+            </IonNote>
+            <IonIcon slot="end" icon={chevronForwardOutline} color="medium" />
+          </IonItem>
+        </IonList>
 
         <IonLoading isOpen={loading} message="Loading questions…" />
         <IonToast

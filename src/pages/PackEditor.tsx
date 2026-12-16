@@ -51,7 +51,7 @@ const PackEditor: React.FC = () => {
         <IonHeader>
           <IonToolbar>
             <IonButtons slot="start">
-              <IonBackButton defaultHref="/packs" />
+              <IonBackButton defaultHref="/tabs/packs" />
             </IonButtons>
             <IonTitle>Pack</IonTitle>
           </IonToolbar>
@@ -91,7 +91,7 @@ const PackEditor: React.FC = () => {
 
   const save = async () => {
     await savePack(draft);
-    router.push('/packs', 'back');
+    router.push('/tabs/packs', 'back');
   };
 
   const playable = playableCount(draft);
@@ -101,7 +101,7 @@ const PackEditor: React.FC = () => {
       <IonHeader>
         <IonToolbar>
           <IonButtons slot="start">
-            <IonBackButton defaultHref="/packs" />
+            <IonBackButton defaultHref="/tabs/packs" />
           </IonButtons>
           <BrandLink page="Edit Pack" logoSize={26} />
         </IonToolbar>

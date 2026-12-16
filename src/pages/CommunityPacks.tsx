@@ -204,7 +204,7 @@ const CommunityPacks: React.FC = () => {
     })),
   });
 
-  /** Download = persist the pack into the user's local "My Packs" list. */
+  /** Download = persist the pack into the user's local your packs list. */
   const handleDownload = async (item: CommunityPackListItem) => {
     try {
       const detail = await downloadCommunityPack(item.id);
@@ -214,7 +214,7 @@ const CommunityPacks: React.FC = () => {
           p.id === item.id ? { ...p, downloadCount: p.downloadCount + 1 } : p,
         ),
       );
-      setToast(`Saved "${item.name}" to My Packs`);
+      setToast(`Saved "${item.name}" to your packs`);
     } catch (e) {
       setToast(e instanceof ApiError ? e.message : 'Download failed');
     }
@@ -475,7 +475,7 @@ const CommunityPacks: React.FC = () => {
                         className="qr-cpack-btn"
                         fill="outline"
                         onClick={() => void handleDownload(item)}
-                        aria-label={`Save ${item.name} to My Packs`}
+                        aria-label={`Save ${item.name} to your packs`}
                       >
                         <IonIcon slot="start" icon={cloudDownloadOutline} />
                         Save

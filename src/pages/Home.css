@@ -76,7 +76,7 @@
 }
 
 .qr-start-wrap {
-  padding: 8px 16px 28px;
+  padding: 8px 16px 4px;
   text-align: center;
 }
 
@@ -155,4 +155,36 @@
 .qr-daily-play-icon,
 .qr-daily-done-icon {
   font-size: 1.6rem;
+}
+
+/* Section headings: Daily Challenge, Custom Quiz, My Packs */
+.qr-section {
+  margin: 22px 16px 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--qr-border);
+}
+
+.qr-section h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.qr-section p {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: var(--ion-color-medium);
+}
+
+.qr-section + ion-list.list-inset:last-of-type {
+  margin-bottom: 24px;
+}
+
+/* Keep "Medium" and "True / False" readable on narrow phones. */
+.qr-segment-wrap ion-segment-button {
+  min-width: 0;
+  --padding-start: 2px;
+  --padding-end: 2px;
+  font-size: 0.78rem;
+  letter-spacing: 0;
 }

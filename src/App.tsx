@@ -12,6 +12,7 @@ import {
 import { IonReactRouter } from '@ionic/react-router';
 import {
   globeOutline,
+  albumsOutline,
   homeOutline,
   informationCircleOutline,
   podiumOutline,
@@ -32,6 +33,7 @@ import Settings from './pages/Settings';
 import Leaderboard from './pages/Leaderboard';
 import CommunityPacks from './pages/CommunityPacks';
 import About from './pages/About';
+import Packs from './pages/Packs';
 
 /* Full-screen pages — pre-warmed lazy imports. We kick off the dynamic
    import immediately so the chunk is in-flight before the user navigates.
@@ -42,7 +44,6 @@ import About from './pages/About';
 const QuizModule          = import('./pages/Quiz');
 const ResultsModule       = import('./pages/Results');
 const AccountModule       = import('./pages/Account');
-const PacksModule         = import('./pages/Packs');
 const PackEditorModule    = import('./pages/PackEditor');
 const SharedResultModule  = import('./pages/SharedResult');
 const ForgotPasswordModule = import('./pages/ForgotPassword');
@@ -54,7 +55,6 @@ const PrivacyModule        = import('./pages/Privacy');
 const Quiz          = lazy(() => QuizModule);
 const Results       = lazy(() => ResultsModule);
 const Account       = lazy(() => AccountModule);
-const Packs         = lazy(() => PacksModule);
 const PackEditor    = lazy(() => PackEditorModule);
 const SharedResult  = lazy(() => SharedResultModule);
 const ForgotPassword = lazy(() => ForgotPasswordModule);
@@ -112,6 +112,9 @@ const Tabs: React.FC = () => {
         <Route exact path="/tabs/achievements">
           <History />
         </Route>
+        <Route exact path="/tabs/packs">
+          <Packs tab />
+        </Route>
         <Route exact path="/tabs/community">
           <CommunityPacks />
         </Route>
@@ -133,6 +136,10 @@ const Tabs: React.FC = () => {
         <IonTabButton tab="leaderboard" href="/tabs/leaderboard">
           <IonIcon aria-hidden="true" icon={podiumOutline} />
           <IonLabel>{t('tab.ranks')}</IonLabel>
+        </IonTabButton>
+        <IonTabButton tab="packs" href="/tabs/packs">
+          <IonIcon aria-hidden="true" icon={albumsOutline} />
+          <IonLabel>{t('tab.packs')}</IonLabel>
         </IonTabButton>
         <IonTabButton tab="achievements" href="/tabs/achievements">
           <IonIcon aria-hidden="true" icon={trophyOutline} />

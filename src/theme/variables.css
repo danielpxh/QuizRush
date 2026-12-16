@@ -126,3 +126,18 @@ ion-title[size='large'] {
   --qr-surface: #1c1c24;
   --qr-border: #2c2c38;
 }
+
+/* Six tabs: let each take the room its label needs, so none is pushed off screen. */
+ion-tab-bar ion-tab-button {
+  flex: 1 1 auto;
+  min-width: 0;
+  --padding-start: 1px;
+  --padding-end: 1px;
+}
+
+@media (max-width: 420px) {
+  ion-tab-bar ion-tab-button {
+    font-size: 0.625rem;
+    letter-spacing: 0;
+  }
+}

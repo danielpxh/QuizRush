@@ -59,7 +59,7 @@ export function dailyConfig(key = todayKey()): QuizConfig {
   // Skip index 0 ("Any Category") so the daily always has a concrete category.
   const pickable = CATEGORIES.slice(1);
   const category = pickable[seed % pickable.length];
-  const difficulty = DIFFICULTIES[(seed >> 8) % DIFFICULTIES.length];
+  const difficulty = DIFFICULTIES[(seed >>> 8) % DIFFICULTIES.length];
 
   return {
     amount: 10,

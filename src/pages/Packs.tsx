@@ -1,4 +1,5 @@
 import {
+  IonActionSheet,
   IonBackButton,
   IonButton,
   IonButtons,
@@ -30,26 +31,40 @@ import { useRef, useState } from 'react';
 import BrandLink from '../components/BrandLink';
 import { useQuiz } from '../context/QuizContext';
 import { newPack, playableCount } from '../services/customPacks';
+import {
+  CSV_TEMPLATE,
+  IMPORT_ACCEPT,
+  parsePackFile,
+  toCsv,
+  toXlsx,
+  xlsxTemplate,
+} from '../services/packFiles';
 import type { CustomPack } from '../types/quiz';
 import './Packs.css';
 
-/** Download all packs as a JSON file. */
-function exportPacks(packs: CustomPack[]): void {
-  const json = JSON.stringify(packs, null, 2);
-  const blob = new Blob([json], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
+/** Save text as a file in the user's downloads. */
+function download(name: string, content: string | Uint8Array, mime: string): void {
+  const url = URL.createObjectURL(new Blob([content as BlobPart], { type: mime }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = `quizrush-packs-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = name;
   a.click();
   URL.revokeObjectURL(url);
 }
 
-const Packs: React.FC = () => {
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const today = () => new Date().toISOString().slice(0, 10);
+// The leading BOM makes Excel read accented letters correctly.
+const downloadCsv = (name: string, csv: string) =>
+  download(name, `\uFEFF${csv}`, 'text/csv;charset=utf-8');
+
+/** `tab` is set when shown as a bottom tab, which needs no back button. */
+const Packs: React.FC<{ tab?: boolean }> = ({ tab }) => {
   const router = useIonRouter();
   const { packs, savePack, removePack, startCustom } = useQuiz();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   const createPack = async () => {
     const pack = newPack('New pack');
@@ -70,28 +85,24 @@ const Packs: React.FC = () => {
     const reader = new FileReader();
     reader.onload = async (evt) => {
       try {
-        const raw = JSON.parse(evt.target?.result as string) as unknown;
-        // Accept a single pack object or an array of packs.
-        const incoming: CustomPack[] = Array.isArray(raw) ? raw : [raw as CustomPack];
-        let count = 0;
-        for (const pack of incoming) {
-          if (pack && typeof pack.id === 'string' && typeof pack.name === 'string') {
-            // Assign a fresh id to avoid collisions with existing packs.
-            await savePack({
-              ...pack,
-              id: `pack_${Date.now().toString(36)}_${count}`,
-              createdAt: pack.createdAt ?? Date.now(),
-              updatedAt: Date.now(),
-            });
-            count++;
-          }
+        const bytes = new Uint8Array(evt.target?.result as ArrayBuffer);
+        const result = await parsePackFile(file.name, bytes);
+        for (const pack of result.packs) await savePack(pack);
+        const added = result.packs.reduce((n, p) => n + p.questions.length, 0);
+        if (!added) {
+          setToast('Nothing imported: no complete questions found');
+          return;
         }
-        setToast(`Imported ${count} pack${count === 1 ? '' : 's'}`);
+        setToast(
+          `Imported ${added} question${added === 1 ? '' : 's'}` +
+            (result.duplicates ? `, skipped ${result.duplicates} repeated` : '') +
+            (result.incomplete ? `, skipped ${result.incomplete} incomplete` : ''),
+        );
       } catch {
-        setToast('Import failed — invalid file format');
+        setToast('Import failed. Check the file type and columns, or start from a template.');
       }
     };
-    reader.readAsText(file);
+    reader.readAsArrayBuffer(file);
     // Reset so the same file can be re-imported.
     e.target.value = '';
   };
@@ -100,31 +111,12 @@ const Packs: React.FC = () => {
     <IonPage>
       <IonHeader>
         <IonToolbar>
-          <IonButtons slot="start">
-            <IonBackButton defaultHref="/tabs/home" />
-          </IonButtons>
-          <BrandLink page="My Packs" logoSize={28} />
-          <IonButtons slot="end">
-            {packs.length > 0 && (
-              <IonButton
-                fill="clear"
-                onClick={() => exportPacks(packs)}
-                aria-label="Export packs"
-              >
-                <IonIcon slot="icon-only" icon={cloudDownloadOutline} />
-              </IonButton>
-            )}
-            <IonButton
-              fill="clear"
-              onClick={() => fileInputRef.current?.click()}
-              aria-label="Import packs"
-            >
-              <IonIcon slot="icon-only" icon={cloudUploadOutline} />
-            </IonButton>
-            <IonButton fill="clear" onClick={createPack} aria-label="Create pack">
-              <IonIcon slot="icon-only" icon={addOutline} />
-            </IonButton>
-          </IonButtons>
+          {!tab && (
+            <IonButtons slot="start">
+              <IonBackButton defaultHref="/tabs/home" />
+            </IonButtons>
+          )}
+          <BrandLink page="Create Your Packs" logoSize={28} />
         </IonToolbar>
       </IonHeader>
 
@@ -132,21 +124,47 @@ const Packs: React.FC = () => {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".json,application/json"
+        accept={IMPORT_ACCEPT}
         style={{ display: 'none' }}
         onChange={handleImport}
       />
 
       <IonContent fullscreen>
+        <div className="qr-packs-tools">
+          <IonButton onClick={createPack}>
+            <IonIcon slot="start" icon={addOutline} />
+            New pack
+          </IonButton>
+          <IonButton fill="outline" onClick={() => fileInputRef.current?.click()}>
+            <IonIcon slot="start" icon={cloudUploadOutline} />
+            Import
+          </IonButton>
+          <IonButton fill="outline" disabled={!packs.length} onClick={() => setExporting(true)}>
+            <IonIcon slot="start" icon={cloudDownloadOutline} />
+            Export
+          </IonButton>
+        </div>
+        <p className="qr-packs-help">
+          Import Excel (.xlsx), CSV, TSV, ODS, JSON or Aiken text (.txt) files. Start from a
+          template:{' '}
+          <button
+            type="button"
+            onClick={() => download('quizrush-template.xlsx', xlsxTemplate(), XLSX_MIME)}
+          >
+            Excel
+          </button>{' '}
+          or{' '}
+          <button type="button" onClick={() => downloadCsv('quizrush-template.csv', CSV_TEMPLATE)}>
+            CSV
+          </button>
+          .
+        </p>
+
         {packs.length === 0 ? (
           <div className="qr-packs-empty">
             <IonIcon icon={libraryOutline} />
             <h2>No custom packs yet</h2>
-            <p>Create your own or import a JSON file from another device.</p>
-            <IonButton onClick={createPack}>
-              <IonIcon slot="start" icon={addOutline} />
-              Create a pack
-            </IonButton>
+            <p>Tap New pack to write your own, or Import a file.</p>
           </div>
         ) : (
           <IonList>
@@ -192,10 +210,32 @@ const Packs: React.FC = () => {
           </IonList>
         )}
 
+        <IonActionSheet
+          isOpen={exporting}
+          header="Export all packs as"
+          onDidDismiss={() => setExporting(false)}
+          buttons={[
+            {
+              text: 'JSON (backup or move to another device)',
+              handler: () =>
+                download(`quizrush-packs-${today()}.json`, JSON.stringify(packs, null, 2), 'application/json'),
+            },
+            {
+              text: 'Excel (.xlsx)',
+              handler: () => download(`quizrush-packs-${today()}.xlsx`, toXlsx(packs), XLSX_MIME),
+            },
+            {
+              text: 'CSV (Google Sheets and other apps)',
+              handler: () => downloadCsv(`quizrush-packs-${today()}.csv`, toCsv(packs)),
+            },
+            { text: 'Cancel', role: 'cancel' },
+          ]}
+        />
+
         <IonToast
           isOpen={toast !== null}
           message={toast ?? ''}
-          duration={2500}
+          duration={4000}
           onDidDismiss={() => setToast(null)}
         />
       </IonContent>
