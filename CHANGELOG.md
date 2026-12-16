@@ -5,6 +5,25 @@ Written from a developer perspective — what changed, why, and what was fixed.
 
 ---
 
+## [Unreleased] — multi-format pack import/export + My Packs tab
+
+### Added
+- **Pack file import** (`src/services/packFiles.ts`) — the Import button on the packs page now accepts JSON (QuizRush export, plain pack list, or an Open Trivia DB response), CSV, TSV, Excel `.xlsx`, OpenDocument `.ods`, and Aiken plain-text (Moodle format). The parser maps QuizRush and OpenTDB field names, decodes HTML entities, recognises true/false questions, auto-detects CSV separators (`;` from regional Excel exports), tolerates title rows above the header, understands both QuizRush columns (`question`, `correct`, `wrong1-3`, `difficulty`, optional `pack`) and Kahoot-style `Answer 1-4` option columns with text/number/letter correct-answer marks, groups rows into named packs, skips duplicate and incomplete questions with counts, and rejects files over 5 MB. Import results now report imported question counts plus skipped duplicate/incomplete rows in the toast.
+- **Dependency-free spreadsheet reader/writer** (`src/services/spreadsheet.ts`) — `.xlsx`/`.ods` files are parsed (and written) directly: both formats are zip archives of XML, so the module reads the zip central directory, inflates entries with `DecompressionStream('deflate-raw')`, and walks the sheet XML with `DOMParser`. No third-party library was added to the bundle; a 20 MB per-entry cap guards against zip bombs.
+- **Pack export in three formats** (`src/pages/Packs.tsx`) — the Export header action opens an action sheet offering JSON (device backup/migration), Excel `.xlsx`, and CSV; exports contain only complete questions. Downloadable Excel and CSV templates seed the expected columns, and CSV cells are escaped/prefixed so spreadsheet apps cannot execute exported content as formulas.
+- **My Packs as a bottom tab** — `/tabs/packs` route with the albums icon and a `tab.packs` label (`en`/`es` in `src/i18n/translations.ts`); `Packs` is now an eagerly imported tab component (accepting a `tab` prop that hides its back button), replacing the lazy `/packs` full-screen route in `src/App.tsx`. `PackEditor` back-navigation retargeted to `/tabs/packs`.
+- **Sample import fixtures** (`samples/import/`) — the same three questions in every supported format (including a Kahoot-style workbook), used as vitest fixtures and documented in `samples/import/README.md`.
+- **PackFiles tests** (`tests/services/packFiles.test.ts`) — 18 cases: every sample format imports to identical questions, export→import round-trips preserve tricky content (quotes, non-ASCII, embedded delimiters, `=`-prefixed cells) across JSON/CSV/XLSX, templates import as-is, duplicate/incomplete questions are counted and skipped, and malformed inputs in every extension are rejected.
+
+### Fixed
+- **Daily difficulty seed** (`src/services/daily.ts`) — `seed >> 8` replaced with `seed >>> 8` so the high bit of the seed can't propagate a negative shift result into the difficulty index.
+
+### Changed
+- **Home page structure** (`src/pages/Home.tsx`, `Home.css`, `src/theme/variables.css`) — content is grouped under section headings (Daily Challenge, Free Play, Create Your Packs) with divider styling; the Daily Challenge button now states "Done for today" or "Start Daily Challenge" instead of repeating the heading, and the My Packs list entry was replaced by a "Make or import a pack" item pointing at the new tab. Segment buttons got narrower padding so "Medium" and "True / False" fit on narrow phones.
+- **Community pack save copy** (`src/pages/CommunityPacks.tsx`) — save-toasts and aria labels renamed from "My Packs" to "your packs", matching the new tab wording.
+
+---
+
 ## [Unreleased] — offline question bank, home splash screen, quiz timer fairness
 
 ### Added
