@@ -147,6 +147,24 @@ function readOpenTriviaQA(dir) {
 
 const keyOf = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() || text;
 
+// Questions known to sit in the wrong category (shared with the app, which hides
+// them too). Edit src/data/questionFixes.json to add more.
+const fixes = JSON.parse(
+  readFileSync(join(here, '../../src/data/questionFixes.json'), 'utf8'),
+);
+const hideKeys = new Set(fixes.hide.map((f) => keyOf(f.question)));
+const moveTo = new Map(fixes.move.map((f) => [keyOf(f.question), f]));
+
+/** Drop the questions marked as misfiled and re-label the ones that only need moving. */
+function applyFixes(questions) {
+  return questions
+    .filter((q) => !hideKeys.has(keyOf(q.question)))
+    .map((q) => {
+      const to = moveTo.get(keyOf(q.question));
+      return to ? { ...q, categoryId: to.categoryId, categoryName: to.categoryName } : q;
+    });
+}
+
 function dedupe(questions) {
   const seen = new Map();
   for (const q of questions) if (!seen.has(keyOf(q.question))) seen.set(keyOf(q.question), q);
@@ -230,8 +248,9 @@ console.log('Downloading from Open Trivia DB (about 25 minutes the first time)..
 let questions = await downloadOpenTDB();
 const extraDir = option('--opentriviaqa');
 if (extraDir) questions = questions.concat(readOpenTriviaQA(resolve(extraDir)));
-questions = dedupe(questions);
-console.log(`Question bank: ${questions.length}`);
+const before = questions.length;
+questions = applyFixes(dedupe(questions));
+console.log(`Question bank: ${questions.length} (${before - questions.length} duplicates or misfiled left out)`);
 
 const offline = offlineSubset(questions);
 save(OFFLINE, offline);

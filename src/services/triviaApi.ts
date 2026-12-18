@@ -10,6 +10,8 @@ import {
   fetchQuestionsFromBackend,
   isBackendConfigured,
 } from './backend';
+import { applyFixes, correctedCategory, isHidden } from './questionFixes';
+import { generateMathQuestions } from './mathQuestions';
 
 const API_BASE = 'https://opentdb.com';
 
@@ -126,7 +128,9 @@ function localFallback(config: QuizConfig): Question[] {
   let pool = [
     ...LOCAL_QUESTIONS,
     ...(downloadedQuestions as RawQuestion[]).filter((q) => !known.has(q.question)),
-  ];
+  ]
+    .filter((q) => !isHidden(q.question))
+    .map((q) => ({ ...q, category: correctedCategory(q.question, q.category) }));
   if (config.categoryId > 0) {
     const category = categoryName(config.categoryId);
     pool = pool.filter((q) => q.category === category);
@@ -201,6 +205,11 @@ async function ensureToken(): Promise<string | null> {
 interface ApiResponse {
   response_code: number;
   results: RawQuestion[];
+}
+
+/** The category name the player picked, or undefined for "Any Category". */
+function chosenCategory(config: QuizConfig): string | undefined {
+  return config.categoryId > 0 ? categoryName(config.categoryId) : undefined;
 }
 
 /** A key that groups questions sharing the same category/difficulty/type. */
@@ -281,7 +290,7 @@ async function fetchBatchFromOpenTDB(config: QuizConfig, amount: number): Promis
         throw new Error(`API response_code ${data.response_code}`);
       }
 
-      return data.results.map(normalize);
+      return applyFixes(data.results.map(normalize), chosenCategory(config));
     } catch (err) {
       if (err instanceof RateLimitError && attempt < MAX_RATE_LIMIT_RETRIES) {
         await delay(RATE_LIMIT_BACKOFF_MS);
@@ -307,7 +316,7 @@ async function fetchFromBackend(config: QuizConfig, amount: number): Promise<Que
       config.type === 'any' ? 'any' : config.type,
     );
     if (!rows.length) return [];
-    return rows.map(normalizeBackend);
+    return applyFixes(rows.map(normalizeBackend), chosenCategory(config));
   } catch {
     return [];
   }
@@ -347,7 +356,7 @@ function prefetch(config: QuizConfig): void {
  *   3. OpenTDB directly     (client IP limit, with backoff)
  *   4. Local fallback bank  (always works, offline-safe)
  */
-export async function fetchQuestions(config: QuizConfig): Promise<FetchResult> {
+async function fetchStoredQuestions(config: QuizConfig): Promise<FetchResult> {
   const key = poolKey(config);
   const pooled = questionPool.get(key) ?? [];
 
@@ -387,6 +396,38 @@ export async function fetchQuestions(config: QuizConfig): Promise<FetchResult> {
     }
     return { questions: localFallback(config), offline: true };
   }
+}
+
+/** The Mathematics category (Open Trivia DB id 19). */
+const MATH_CATEGORY_ID = 19;
+/** Share of a Mathematics quiz made of generated sums. The rest comes from the question bank. */
+const MATH_GENERATED_SHARE = 0.7;
+
+/**
+ * Fetch questions for a quiz.
+ *
+ * Mathematics is mostly generated: the question banks hold few real maths
+ * questions and many about mathematicians, so players got history instead of
+ * sums. Generated questions work offline and are always right.
+ * Every other category comes from the stored banks (see fetchStoredQuestions).
+ */
+export async function fetchQuestions(config: QuizConfig): Promise<FetchResult> {
+  if (config.categoryId !== MATH_CATEGORY_ID) return fetchStoredQuestions(config);
+
+  const options = { difficulty: config.difficulty, type: config.type };
+  const wanted = Math.max(1, Math.round(config.amount * MATH_GENERATED_SHARE));
+  const fromBank = config.amount - wanted;
+
+  let stored: FetchResult = { questions: [], offline: false };
+  if (fromBank > 0) {
+    stored = await fetchStoredQuestions({ ...config, amount: fromBank }).catch(() => stored);
+  }
+
+  const generated = generateMathQuestions(config.amount - stored.questions.length, options);
+  return {
+    questions: shuffle([...stored.questions, ...generated]).slice(0, config.amount),
+    offline: stored.questions.length > 0 && stored.offline,
+  };
 }
 
 /** Warm the pool for a config ahead of play (e.g. from the Home screen). */
