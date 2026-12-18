@@ -149,12 +149,10 @@ const Settings: React.FC = () => {
           <IonItem button routerLink="/terms" detail={true}>
             <IonIcon slot="start" icon={documentTextOutline} />
             <IonLabel>{t('settings.terms')}</IonLabel>
-            <IonIcon slot="end" icon={chevronForwardOutline} color="medium" />
           </IonItem>
           <IonItem button routerLink="/privacy" detail={true}>
             <IonIcon slot="start" icon={shieldCheckmarkOutline} />
             <IonLabel>{t('settings.privacy')}</IonLabel>
-            <IonIcon slot="end" icon={chevronForwardOutline} color="medium" />
           </IonItem>
         </IonList>
 
