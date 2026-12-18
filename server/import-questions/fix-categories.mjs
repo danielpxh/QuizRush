@@ -47,7 +47,12 @@ try {
     .map((r) => ({ row: r, to: moveTo.get(keyOf(r.question)) }))
     .filter((m) => m.to && m.to.categoryId !== m.row.category_id);
 
-  console.log(`Questions in the database: ${rows.length}`);
+  const perCategory = await client.query(
+    'SELECT category_name AS name, COUNT(*)::int AS n FROM questions GROUP BY category_name ORDER BY n DESC',
+  );
+  console.log('Questions per category right now:');
+  for (const c of perCategory.rows) console.log(`  ${String(c.n).padStart(5)}  ${c.name}`);
+  console.log(`Total: ${rows.length}\n`);
   console.log(`To delete (not maths, wrong answer or about people): ${toDelete.length}`);
   console.log(`To move to the right category: ${toMove.length}`);
   for (const r of toDelete) console.log(`  delete: ${r.question.slice(0, 80)}`);
