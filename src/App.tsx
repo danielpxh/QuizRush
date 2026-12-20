@@ -7,6 +7,14 @@ import {
   IonTabBar,
   IonTabButton,
   IonTabs,
+  IonBackButton,
+  IonButtons,
+  IonContent,
+  IonHeader,
+  IonItem,
+  IonList,
+  IonPage,
+  IonToolbar,
   setupIonicReact
 } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
@@ -17,11 +25,13 @@ import {
   podiumOutline,
   settingsOutline,
   trophyOutline,
+  ellipsisHorizontalOutline,
 } from 'ionicons/icons';
 import { lazy } from 'react';
 import { QuizProvider } from './context/QuizContext';
 import { AuthProvider } from './context/AuthContext';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
+import BrandLink from './components/BrandLink';
 
 /* Tab pages — eagerly imported so the inner IonRouterOutlet's route
    structure exists on the first commit (lazy + Suspense inside
@@ -92,6 +102,40 @@ setupIonicReact({ animated: !underTest });
  * <Route path="/tabs"> never accidentally matches /quiz, /account etc.
  * Tab buttons use /tabs/home etc.; the root / redirects here too.
  */
+/**
+ * Five tabs are shown in the bar. The rest (Achievements, Settings) sit behind "More",
+ * a small menu page, so each label stays readable on a narrow phone.
+ */
+const MoreMenu: React.FC = () => {
+  const { t } = useI18n();
+  return (
+    <IonPage>
+      <IonHeader>
+        <IonToolbar>
+          <IonButtons slot="start">
+            <IonBackButton defaultHref="/tabs/home" />
+          </IonButtons>
+          <BrandLink page={t('tab.more')} logoSize={28} />
+        </IonToolbar>
+      </IonHeader>
+      <IonContent>
+        <IonList inset>
+          <IonItem routerLink="/tabs/achievements" detail>
+            <IonIcon aria-hidden="true" icon={trophyOutline} slot="start" />
+            <IonLabel>{t('tab.achievements')}</IonLabel>
+          </IonItem>
+        </IonList>
+        <IonList inset>
+          <IonItem routerLink="/tabs/settings" detail>
+            <IonIcon aria-hidden="true" icon={settingsOutline} slot="start" />
+            <IonLabel>{t('tab.settings')}</IonLabel>
+          </IonItem>
+        </IonList>
+      </IonContent>
+    </IonPage>
+  );
+};
+
 const Tabs: React.FC = () => {
   const { t } = useI18n();
   return (
@@ -107,6 +151,9 @@ const Tabs: React.FC = () => {
         </Route>
         <Route exact path="/tabs/leaderboard">
           <Leaderboard />
+        </Route>
+        <Route exact path="/tabs/more">
+          <MoreMenu />
         </Route>
         <Route exact path="/tabs/achievements">
           <History />
@@ -140,17 +187,13 @@ const Tabs: React.FC = () => {
           <IonIcon aria-hidden="true" icon={albumsOutline} />
           <IonLabel>{t('tab.packs')}</IonLabel>
         </IonTabButton>
-        <IonTabButton tab="achievements" href="/tabs/achievements">
-          <IonIcon aria-hidden="true" icon={trophyOutline} />
-          <IonLabel>{t('tab.achievements')}</IonLabel>
-        </IonTabButton>
         <IonTabButton tab="community" href="/tabs/community">
           <IonIcon aria-hidden="true" icon={globeOutline} />
           <IonLabel>{t('tab.community')}</IonLabel>
         </IonTabButton>
-        <IonTabButton tab="settings" href="/tabs/settings">
-          <IonIcon aria-hidden="true" icon={settingsOutline} />
-          <IonLabel>{t('tab.settings')}</IonLabel>
+        <IonTabButton tab="more" href="/tabs/more">
+          <IonIcon aria-hidden="true" icon={ellipsisHorizontalOutline} />
+          <IonLabel>{t('tab.more')}</IonLabel>
         </IonTabButton>
       </IonTabBar>
     </IonTabs>

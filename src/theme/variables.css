@@ -127,7 +127,7 @@ ion-title[size='large'] {
   --qr-border: #2c2c38;
 }
 
-/* Six tabs: each takes equal room, with a taller bar so icons and labels are not squeezed. */
+/* Five tabs in the bar: taller bar, so icons and labels are not squeezed. */
 ion-tab-bar {
   height: auto;
   min-height: 64px;
@@ -152,5 +152,11 @@ ion-tab-bar ion-tab-button ion-icon {
 @media (max-width: 420px) {
   ion-tab-bar ion-tab-button {
     font-size: 0.66rem;
+  }
+}
+
+@media (max-width: 380px) {
+  ion-tab-bar ion-tab-button {
+    font-size: 0.6rem;
   }
 }
