@@ -35,6 +35,7 @@ import { accuracy } from '../services/scoring';
 import { evaluateAchievements } from '../services/achievements';
 import { collectMissedRecords } from '../services/practice';
 import { categoryStats } from '../services/categoryStats';
+import { difficultyLabel } from '../services/difficulty';
 import './History.css';
 
 type SortKey = 'date-desc' | 'date-asc' | 'score-desc' | 'accuracy-desc';
@@ -165,10 +166,10 @@ const History: React.FC = () => {
                   setDifficultyFilter(e.detail.value as DifficultyFilter)
                 }
                 interface="popover"
-                label="Difficulty"
+                label="Difficulty Level"
                 className="qr-filter-select"
               >
-                <IonSelectOption value="any">Any difficulty</IonSelectOption>
+                <IonSelectOption value="any">Any level</IonSelectOption>
                 <IonSelectOption value="easy">Easy</IonSelectOption>
                 <IonSelectOption value="medium">Medium</IonSelectOption>
                 <IonSelectOption value="hard">Hard</IonSelectOption>
@@ -325,7 +326,7 @@ const History: React.FC = () => {
                         <h2>{r.config.categoryName}</h2>
                         <p>
                           {r.correctCount}/{r.total} correct · {pct}% ·{' '}
-                          {r.config.difficulty === 'any' ? 'mixed' : r.config.difficulty}
+                          {difficultyLabel(r.config.difficulty)}
                         </p>
                         <IonNote>{fmtDate(r.date)}</IonNote>
                       </IonLabel>

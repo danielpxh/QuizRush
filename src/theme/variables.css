@@ -127,17 +127,30 @@ ion-title[size='large'] {
   --qr-border: #2c2c38;
 }
 
-/* Six tabs: let each take the room its label needs, so none is pushed off screen. */
+/* Six tabs: each takes equal room, with a taller bar so icons and labels are not squeezed. */
+ion-tab-bar {
+  height: auto;
+  min-height: 64px;
+  padding-top: 6px;
+  padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+}
+
 ion-tab-bar ion-tab-button {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
-  --padding-start: 1px;
-  --padding-end: 1px;
+  --padding-start: 2px;
+  --padding-end: 2px;
+  font-size: 0.7rem;
+  letter-spacing: 0;
+  gap: 3px;
+}
+
+ion-tab-bar ion-tab-button ion-icon {
+  font-size: 1.4rem;
 }
 
 @media (max-width: 420px) {
   ion-tab-bar ion-tab-button {
-    font-size: 0.625rem;
-    letter-spacing: 0;
+    font-size: 0.66rem;
   }
 }

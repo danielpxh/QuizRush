@@ -24,6 +24,7 @@ import Timer from '../components/Timer';
 import { useQuiz } from '../context/QuizContext';
 import { useAuth } from '../context/AuthContext';
 import { playSound } from '../services/sound';
+import { difficultyLabel } from '../services/difficulty';
 import './Quiz.css';
 
 const REVEAL_MS = 1100;
@@ -236,7 +237,7 @@ const Quiz: React.FC = () => {
 
         <div className="qr-question-card">
           <span className="qr-question-meta">
-            {question.category} · {question.difficulty}
+            {question.category} · {difficultyLabel(question.difficulty)}
           </span>
           <h2 className="qr-question-text">{question.question}</h2>
         </div>

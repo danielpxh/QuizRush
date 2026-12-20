@@ -36,6 +36,7 @@ import { useQuiz } from '../context/QuizContext';
 import { dailyConfig } from '../services/daily';
 import { unlockAudio } from '../services/sound';
 import { DEFAULT_CONFIG, type Difficulty, type QuestionType } from '../types/quiz';
+import { difficultyLabel } from '../services/difficulty';
 import './Home.css';
 
 const AMOUNTS = [5, 10, 15, 20];
@@ -149,9 +150,8 @@ const Home: React.FC = () => {
             <span className="qr-daily-title">
               {dailyDoneToday ? 'Done for today' : 'Start Daily Challenge'}
             </span>
-            <span className="qr-daily-sub">
-              {todaysDaily.categoryName} · {todaysDaily.difficulty}
-            </span>
+            <span className="qr-daily-sub">{todaysDaily.categoryName}</span>
+            <span className="qr-daily-sub">{difficultyLabel(todaysDaily.difficulty)}</span>
           </div>
           <div className="qr-daily-right">
             {daily.streak > 0 && (
@@ -221,7 +221,7 @@ const Home: React.FC = () => {
 
         <IonList inset>
           <IonListHeader>
-            <IonLabel>Difficulty</IonLabel>
+            <IonLabel>Difficulty Level</IonLabel>
           </IonListHeader>
           <div className="qr-segment-wrap">
             <IonSegment
