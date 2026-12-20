@@ -149,16 +149,18 @@ const Settings: React.FC = () => {
           <IonItem button routerLink="/terms" detail={true}>
             <IonIcon slot="start" icon={documentTextOutline} />
             <IonLabel>{t('settings.terms')}</IonLabel>
+            <IonIcon slot="end" icon={chevronForwardOutline} color="medium" />
           </IonItem>
           <IonItem button routerLink="/privacy" detail={true}>
             <IonIcon slot="start" icon={shieldCheckmarkOutline} />
             <IonLabel>{t('settings.privacy')}</IonLabel>
+            <IonIcon slot="end" icon={chevronForwardOutline} color="medium" />
           </IonItem>
         </IonList>
 
         <div className="qr-settings-about">
           <Logo size={34} />
-          <IonNote>Version 1.2.0 · Trivia by the Open Trivia DB</IonNote>
+          <IonNote>Version 1.3.0 · Trivia by the Open Trivia DB</IonNote>
           <IonButton fill="clear" size="small" routerLink="/tabs/about">
             About QuizRush
           </IonButton>
